@@ -27,7 +27,7 @@ Raw files for pasting:
 - https://raw.githubusercontent.com/mikegardineremail-alt/weight-tracker/main/apps-script/Import.gs
 - https://raw.githubusercontent.com/mikegardineremail-alt/weight-tracker/main/apps-script/appsscript.json
 
-`doGet` reads the Goal weight cell and the Goals tab, and computes the summary from the Data tab. `Import.gs` installs a daily 9:00 am Perth trigger that imports the newest `RENPHO Health*.csv` from Drive, keeping the earliest reading per day and never overwriting dates already on the sheet.
+`doGet` reads the Goal weight cell and the Goals tab, and computes the summary from the Data tab. `Import.gs` installs a daily 7:30 am Perth trigger that imports the newest `RENPHO Health*.csv` from Drive, keeping the earliest reading per day. New dates are appended; for a date already on the sheet, only blank cells are filled and non-blank cells are never overwritten.
 
 ## What the app shows
 

@@ -8,13 +8,19 @@
  * ('Renpho' is suggested in the README; leave blank to search all Drive).
  *
  * Rules:
- *  - Full-history exports are fine: existing Data-tab dates always win
- *    (manual 17 / 19 Nov rows are kept, never overwritten).
+ *  - Full-history exports are fine. New dates are appended. For a date
+ *    already on the Data tab, only blank cells in that row are filled
+ *    from the export's earliest reading; non-blank cells are never
+ *    overwritten (so a Health Shortcut weight/BMI/fat row can pick up
+ *    the rest later).
  *  - Earliest time on a calendar day (Australia/Perth) is the morning reading.
- *  - Append only within A:V. Never write X:Y (summary block) or the chart.
- *  - Column D is written as an open-ended AVERAGEIFS (not $C$2:$C$200).
+ *  - Append / fill only within A:V. Never write X:Y (summary block) or the chart.
+ *  - Column D is written as an open-ended AVERAGEIFS (not $C$2:$C$200)
+ *    and is never overwritten by a merge.
  *  - After append, A:V is sorted by date and every D formula is rewritten
  *    so row references stay correct.
+ *  - Dates are written as date-only (UTC midnight) so they stay integer
+ *    serials and compare equal to existing date-only cells.
  *
  * Map: export columns Date..Metabolic Age (skip No.) → sheet A:V, with
  * the 7-day formula inserted at D. Trailing 8 "target/optimal/remarks"
@@ -40,7 +46,7 @@ var COMPOSITION_FIELDS_ = [
 
 /* ---------- triggers ---------- */
 
-/** Install (or replace) a daily 9:00 Australia/Perth trigger. Run once by hand. */
+/** Install (or replace) a daily 7:30 Australia/Perth trigger. Run once by hand. */
 function installImportTrigger() {
   var fn = 'importRenphoExports';
   var triggers = ScriptApp.getProjectTriggers();
@@ -49,11 +55,12 @@ function installImportTrigger() {
   }
   ScriptApp.newTrigger(fn)
     .timeBased()
-    .atHour(9)
+    .atHour(7)
+    .nearMinute(30)
     .everyDays(1)
     .inTimezone(TZ_IMP)
     .create();
-  Logger.log('Installed daily 09:00 %s trigger for %s', TZ_IMP, fn);
+  Logger.log('Installed daily 07:30 %s trigger for %s', TZ_IMP, fn);
 }
 
 /** Manual run — same entry point as the trigger. */
@@ -101,14 +108,30 @@ function findFolderByName_(name) {
 function importCsvIntoSheet_(csv, sheet) {
   var parsed = parseRenphoCsv_(csv);
   if (parsed.error) return { ok: false, error: parsed.error };
-  var existing = existingDateKeys_(sheet);
-  var sel = selectNewReadings_(parsed.readings, existing);
-  var last = lastRowInCol_(sheet, 1);
-  if (sel.added.length) {
+  var existing = existingRows_(sheet);
+  var valuesMap = {};
+  var keys = Object.keys(existing.byDate);
+  for (var k = 0; k < keys.length; k++) {
+    valuesMap[keys[k]] = existing.byDate[keys[k]].values;
+  }
+  var plan = planImport_(parsed.readings, valuesMap);
+  // Fill blanks on existing rows first, while row numbers are stable.
+  // Write only the filled cells so column D (formula) is never overwritten
+  // with a computed number from getValues.
+  for (var i = 0; i < plan.fills.length; i++) {
+    var f = plan.fills[i];
+    var rowNum = existing.byDate[f.date].row;
+    for (var c = 0; c < f.filledCols.length; c++) {
+      var col0 = f.filledCols[c];
+      sheet.getRange(rowNum, col0 + 1).setValue(f.values[col0]);
+    }
+  }
+  var last = existing.last;
+  if (plan.added.length) {
     var startRow = Math.max(last, 1) + 1;
     var values = [];
-    for (var i = 0; i < sel.added.length; i++) {
-      values.push(toSheetValues_(sel.added[i], startRow + i));
+    for (var j = 0; j < plan.added.length; j++) {
+      values.push(toSheetValues_(plan.added[j], startRow + j));
     }
     sheet.getRange(startRow, 1, values.length, DATA_COLS_IMP).setValues(values);
     last = startRow + values.length - 1;
@@ -121,23 +144,25 @@ function importCsvIntoSheet_(csv, sheet) {
     ok: true,
     file_rows: parsed.readings.length,
     skipped_bad: parsed.skipped,
-    already_in_sheet: sel.duplicates,
-    appended: sel.added.length,
-    added_dates: sel.added.map(function (r) { return r.date; }),
+    appended: plan.appended,
+    filled_rows: plan.filled_rows,
+    unchanged: plan.unchanged,
+    added_dates: plan.added.map(function (r) { return r.date; }),
+    filled_dates: plan.fills.map(function (f) { return f.date; }),
     last_row: last
   };
 }
 
-function existingDateKeys_(sheet) {
+function existingRows_(sheet) {
   var last = lastRowInCol_(sheet, 1);
-  var have = {};
-  if (last < 2) return have;
-  var vals = sheet.getRange(2, 1, last - 1, 1).getValues();
+  var byDate = {};
+  if (last < 2) return { last: last, byDate: byDate };
+  var vals = sheet.getRange(2, 1, last - 1, DATA_COLS_IMP).getValues();
   for (var i = 0; i < vals.length; i++) {
-    var k = dateKeyImp_(vals[i][0]);
-    if (k) have[k] = true;
+    var key = dateKeyImp_(vals[i][0]);
+    if (key && !byDate[key]) byDate[key] = { row: i + 2, values: vals[i] };
   }
-  return have;
+  return { last: last, byDate: byDate };
 }
 
 function lastRowInCol_(sheet, col) {
@@ -161,7 +186,10 @@ function avg7Formula_(row) {
 
 function toSheetValues_(reading, sheetRow) {
   var row = new Array(DATA_COLS_IMP);
-  row[0] = Utilities.parseDate(reading.date, TZ_IMP, 'yyyy-MM-dd');
+  // UTC midnight keeps an integer Sheets serial (date-only). parseDate in
+  // Australia/Perth wrote 16:00 UTC the previous day (serial .666) and
+  // failed to match existing date-only cells after a sort.
+  row[0] = dateOnlyUtc_(reading.date);
   row[1] = reading.time || '';
   row[2] = reading.kg;
   row[3] = avg7Formula_(sheetRow); // rewritten after sort
@@ -172,10 +200,100 @@ function toSheetValues_(reading, sheetRow) {
   return row;
 }
 
+function dateOnlyUtc_(iso) {
+  var p = String(iso || '').split('-');
+  if (p.length < 3) return iso;
+  return new Date(Date.UTC(+p[0], +p[1] - 1, +p[2]));
+}
+
+function isoFromUtcMsInPerth_(ms) {
+  if (ms == null || !isFinite(ms)) return null;
+  var perth = new Date(ms + 8 * 3600 * 1000);
+  return perth.getUTCFullYear() + '-' + pad2imp_(perth.getUTCMonth() + 1) + '-' + pad2imp_(perth.getUTCDate());
+}
+
+function sheetsSerialToIso_(n) {
+  if (typeof n !== 'number' || !isFinite(n)) return null;
+  return isoFromUtcMsInPerth_(Math.round((n - 25569) * 86400000));
+}
+
+function isBlankCell_(v) {
+  if (v == null || v === '') return true;
+  if (typeof v === 'string' && v.trim() === '') return true;
+  return false;
+}
+
+/**
+ * Normalise a Date, Sheets serial, or date string to YYYY-MM-DD in
+ * Australia/Perth. Display strings like "20 Nov 2026" and integer or
+ * fractional serials must all match the CSV's 2026-11-20 key.
+ */
 function dateKeyImp_(v) {
-  if (v instanceof Date && !isNaN(v.getTime())) return Utilities.formatDate(v, TZ_IMP, 'yyyy-MM-dd');
   if (v == null || v === '') return null;
-  return parseDateImp_(v);
+  if (Object.prototype.toString.call(v) === '[object Date]' || v instanceof Date) {
+    if (isNaN(v.getTime())) return null;
+    return Utilities.formatDate(v, TZ_IMP, 'yyyy-MM-dd');
+  }
+  if (typeof v === 'number' && isFinite(v)) return sheetsSerialToIso_(v);
+  var t = String(v).replace(/^\uFEFF/, '').trim();
+  if (!t) return null;
+  if (/^\d+(\.\d+)?$/.test(t)) {
+    var serial = parseFloat(t);
+    if (serial > 20000 && serial < 80000) return sheetsSerialToIso_(serial);
+  }
+  return parseDateImp_(t);
+}
+
+var MONTHS_IMP_ = {
+  jan: 1, january: 1, feb: 2, february: 2, mar: 3, march: 3,
+  apr: 4, april: 4, may: 5, jun: 6, june: 6, jul: 7, july: 7,
+  aug: 8, august: 8, sep: 9, sept: 9, september: 9,
+  oct: 10, october: 10, nov: 11, november: 11, dec: 12, december: 12
+};
+
+function planImport_(readings, existingByDate) {
+  existingByDate = existingByDate || {};
+  var added = [];
+  var fills = [];
+  var unchanged = 0;
+  for (var i = 0; i < readings.length; i++) {
+    var rec = readings[i];
+    var have = existingByDate[rec.date];
+    if (have) {
+      var merged = mergeReadingIntoRow_(have, rec);
+      if (merged.filled) fills.push({ date: rec.date, values: merged.row, filledCols: merged.filledCols });
+      else unchanged++;
+    } else {
+      added.push(rec);
+    }
+  }
+  added.sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
+  return {
+    added: added,
+    fills: fills,
+    appended: added.length,
+    filled_rows: fills.length,
+    unchanged: unchanged
+  };
+}
+
+function mergeReadingIntoRow_(existingRow, reading) {
+  var row = (existingRow || []).slice();
+  while (row.length < DATA_COLS_IMP) row.push('');
+  var filledCols = [];
+  function fill(idx, value) {
+    if (value == null || value === '') return;
+    if (!isBlankCell_(row[idx])) return;
+    row[idx] = value;
+    filledCols.push(idx);
+  }
+  fill(1, reading.time || '');
+  fill(2, reading.kg);
+  for (var i = 0; i < COMPOSITION_FIELDS_.length; i++) {
+    var v = reading[COMPOSITION_FIELDS_[i]];
+    fill(4 + i, v == null ? '' : v);
+  }
+  return { row: row, filled: filledCols.length > 0, filledCols: filledCols };
 }
 
 /* ---------- CSV parse (keep in sync with shared/import-logic.js) ---------- */
@@ -199,17 +317,6 @@ function parseRenphoCsv_(text) {
   var keys = Object.keys(byDay).sort();
   var readings = keys.map(function (d) { return byDay[d]; });
   return { readings: readings, skipped: skipped };
-}
-
-function selectNewReadings_(readings, existingMap) {
-  var added = [];
-  var dupes = 0;
-  for (var i = 0; i < readings.length; i++) {
-    if (existingMap[readings[i].date]) dupes++;
-    else added.push(readings[i]);
-  }
-  added.sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
-  return { added: added, duplicates: dupes };
 }
 
 function detectColumns_(headers) {
@@ -297,10 +404,26 @@ function parseNumberImp_(s) {
 }
 
 function parseDateImp_(s) {
-  if (s == null) return null;
-  var t = String(s).trim();
-  var m = t.match(/^(\d{4})[.\-\/](\d{1,2})[.\-\/](\d{1,2})/);
+  if (s == null || s === '') return null;
+  if (typeof s !== 'string' && typeof s !== 'number' &&
+      !(s instanceof Date) && Object.prototype.toString.call(s) !== '[object Date]') {
+    s = String(s);
+  }
+  // If the caller already handed us a Date/serial, dateKeyImp_ handles it.
+  // This function also accepts the display/CSV string forms.
+  var t = String(s).replace(/^\uFEFF/, '').trim();
+  if (!t) return null;
+  var m;
+  m = t.match(/^(\d{4})[.\-\/](\d{1,2})[.\-\/](\d{1,2})/);
   if (m) return m[1] + '-' + pad2imp_(+m[2]) + '-' + pad2imp_(+m[3]);
+  m = t.match(/^(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})/);
+  if (m && MONTHS_IMP_[m[2].toLowerCase()]) {
+    return m[3] + '-' + pad2imp_(MONTHS_IMP_[m[2].toLowerCase()]) + '-' + pad2imp_(+m[1]);
+  }
+  m = t.match(/^([A-Za-z]+)\s+(\d{1,2}),?\s+(\d{4})/);
+  if (m && MONTHS_IMP_[m[1].toLowerCase()]) {
+    return m[3] + '-' + pad2imp_(MONTHS_IMP_[m[1].toLowerCase()]) + '-' + pad2imp_(+m[2]);
+  }
   m = t.match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4})/);
   if (m) {
     var a = +m[1], b = +m[2], y = m[3], day, mon;
