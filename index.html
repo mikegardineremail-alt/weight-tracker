@@ -206,7 +206,10 @@ label{display:block;font-size:12.5px;letter-spacing:.1em;text-transform:uppercas
 
     <div class="foot">
       <span id="ft">The key stays on this phone.</span>
-      <button type="button" id="forget">Forget key</button>
+      <span style="display:flex;gap:12px;align-items:center">
+        <button type="button" id="import-now">Import now</button>
+        <button type="button" id="forget">Forget key</button>
+      </span>
     </div>
   </section>
 </div>
@@ -217,6 +220,8 @@ label{display:block;font-size:12.5px;letter-spacing:.1em;text-transform:uppercas
     <p style="color:var(--mut);font-size:15px;line-height:1.45;margin-bottom:14px">The API URL and key are stored only in this phone’s localStorage. The sheet stays private.</p>
     <label>Web app URL</label>
     <div class="fld" id="set-url" style="word-break:break-all;font-size:13.5px;color:var(--mut)"></div>
+    <button class="btn" type="button" id="import-now-sheet">Import now</button>
+    <p class="hint" id="impstatus" style="margin-top:10px;margin-bottom:8px"></p>
     <button class="btn" type="button" id="forget2" style="background:rgba(251,113,133,.14);color:#fecdd3">Forget key and URL</button>
     <button class="btn" type="button" id="close-sheet" style="background:rgba(255,255,255,.06);color:var(--txt);margin-top:8px">Done</button>
   </div>
@@ -436,6 +441,51 @@ async function fetchData(url, key){
 
 function setRefreshing(on){
   $('refresh').classList.toggle('spin', !!on);
+}
+
+function setImportStatus(msg){
+  var el = $('impstatus');
+  if (el) el.textContent = msg || '';
+}
+
+function summariseImport(data){
+  if (!data) return 'Import failed.';
+  if (data.error === 'unauthorised') return 'That key was not accepted.';
+  if (data.error === 'no file') return 'No RENPHO Health CSV was found in Drive.';
+  if (data.error) return data.message || data.error;
+  var bits = [];
+  bits.push((data.appended||0) + ' added');
+  bits.push((data.filled_rows||0) + ' filled');
+  bits.push((data.unchanged||0) + ' unchanged');
+  return bits.join(', ') + '.';
+}
+
+async function importNow(){
+  var c = getCreds();
+  if (!c){ showSetup('Paste the web app URL and key first.'); return; }
+  var buttons = ['import-now','import-now-sheet'].map($).filter(Boolean);
+  buttons.forEach(function(b){ b.disabled = true; });
+  setImportStatus('Importing…');
+  setRefreshing(true);
+  try {
+    var sep = c.url.indexOf('?')>=0 ? '&' : '?';
+    var endpoint = c.url + sep + 'action=import&key=' + encodeURIComponent(c.key);
+    var data;
+    try {
+      var res = await fetch(endpoint, { method:'GET', credentials:'omit', redirect:'follow', cache:'no-store' });
+      data = await res.json();
+    } catch (e) {
+      data = await jsonp(endpoint);
+    }
+    setImportStatus(summariseImport(data));
+    if (data && !data.error) await load();
+    else if (data && data.error==='unauthorised') showSetup('That key was not accepted. Check the URL and key, then try again.');
+  } catch (e) {
+    setImportStatus('Could not import. '+((e && e.message) || e));
+  } finally {
+    buttons.forEach(function(b){ b.disabled = false; });
+    setRefreshing(false);
+  }
 }
 
 async function load(){
@@ -822,6 +872,8 @@ $('save').addEventListener('click', function(){
 });
 $('key').addEventListener('keydown', function(e){ if(e.key==='Enter') $('save').click(); });
 $('refresh').addEventListener('click', load);
+if ($('import-now')) $('import-now').addEventListener('click', importNow);
+if ($('import-now-sheet')) $('import-now-sheet').addEventListener('click', importNow);
 $('forget').addEventListener('click', forgetCreds);
 $('forget2').addEventListener('click', function(){ $('sheet').classList.remove('on'); forgetCreds(); });
 $('settings').addEventListener('click', function(){

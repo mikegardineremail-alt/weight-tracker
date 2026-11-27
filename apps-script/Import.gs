@@ -108,13 +108,26 @@ function findFolderByName_(name) {
 function importCsvIntoSheet_(csv, sheet) {
   var parsed = parseRenphoCsv_(csv);
   if (parsed.error) return { ok: false, error: parsed.error };
+  var result = applyReadings_(sheet, parsed.readings);
+  result.file_rows = parsed.readings.length;
+  result.skipped_bad = parsed.skipped;
+  result.source = 'csv';
+  return result;
+}
+
+/**
+ * Merge/append readings onto the Data tab. One row per day. Existing
+ * days: fill blank cells only. New days: append as date-only serials,
+ * then sort and rewrite column D. Never writes X:Y.
+ */
+function applyReadings_(sheet, readings) {
   var existing = existingRows_(sheet);
   var valuesMap = {};
   var keys = Object.keys(existing.byDate);
   for (var k = 0; k < keys.length; k++) {
     valuesMap[keys[k]] = existing.byDate[keys[k]].values;
   }
-  var plan = planImport_(parsed.readings, valuesMap);
+  var plan = planImport_(readings, valuesMap);
   // Fill blanks on existing rows first, while row numbers are stable.
   // Write only the filled cells so column D (formula) is never overwritten
   // with a computed number from getValues.
@@ -123,7 +136,10 @@ function importCsvIntoSheet_(csv, sheet) {
     var rowNum = existing.byDate[f.date].row;
     for (var c = 0; c < f.filledCols.length; c++) {
       var col0 = f.filledCols[c];
-      sheet.getRange(rowNum, col0 + 1).setValue(f.values[col0]);
+      var val = f.values[col0];
+      // Times as strings ("07:12:01") are accepted; dates for new rows
+      // are written as date-only serials in toSheetValues_.
+      sheet.getRange(rowNum, col0 + 1).setValue(val);
     }
   }
   var last = existing.last;
@@ -142,8 +158,6 @@ function importCsvIntoSheet_(csv, sheet) {
   if (last >= 2) rewriteAvgFormulas_(sheet, last);
   return {
     ok: true,
-    file_rows: parsed.readings.length,
-    skipped_bad: parsed.skipped,
     appended: plan.appended,
     filled_rows: plan.filled_rows,
     unchanged: plan.unchanged,

@@ -11,7 +11,17 @@
  *
  * Deploy: Deploy → New deployment → Web app
  *   Execute as: Me
- *   Who has access: Anyone  (the long key is the gate)
+ *   Who has access: Anyone  (the keys in Script Properties are the gate)
+ *
+ * Script Properties:
+ *   WEIGHT_API_KEY  — read history (default doGet) and action=import
+ *   IMPORT_API_KEY  — action=import only (Drive CSV pull; cannot read data)
+ *   PUSH_API_KEY    — action=push only (Health Shortcut; cannot read data)
+ *
+ * doGet  ?action=import  — run importRenphoExports (WEIGHT or IMPORT key)
+ * doGet  ?action=push    — upsert a Health weigh-in via query params (PUSH key)
+ * doPost action=push     — same, JSON body (object or array). GET is the
+ *                          reliable path for iOS Shortcuts through the 302.
  *
  * CORS: Apps Script redirects script.google.com → script.googleusercontent.com.
  * A plain GET (no custom headers, credentials omitted) is a simple request;
@@ -24,6 +34,8 @@ var DATA_TAB = 'Data';
 var GOALS_TAB = 'Goals';
 var GOAL_KG_FALLBACK = 85;
 var KEY_PROP = 'WEIGHT_API_KEY';
+var IMPORT_KEY_PROP = 'IMPORT_API_KEY';
+var PUSH_KEY_PROP = 'PUSH_API_KEY';
 var AVG_WINDOW_DAYS = 7;
 var PACE_WINDOW_DAYS = 28;
 
@@ -88,16 +100,149 @@ function generateKey_() {
 function doGet(e) {
   e = e || { parameter: {} };
   var params = e.parameter || {};
-  var provided = String(params.key || '');
-  var expected = PropertiesService.getScriptProperties().getProperty(KEY_PROP);
-  if (!expected || provided !== expected) {
-    return respond_({ error: 'unauthorised' }, params);
-  }
+  var action = String(params.action || params.a || '').toLowerCase();
+  var auth = authorizeAction_(action, providedKey_(params, null));
+  if (!auth.ok) return respond_({ error: 'unauthorised' }, params);
   try {
+    if (action === 'import') return respond_(runImportAction_(), params);
+    if (action === 'push') return respond_(runPushAction_(parsePushInput_(params, null)), params);
     return respond_(buildPayload_(), params);
   } catch (err) {
     return respond_({ error: 'server', message: String(err && err.message ? err.message : err) }, params);
   }
+}
+
+/**
+ * POST is accepted for action=push (JSON object or array) and action=import.
+ * iOS Shortcuts should prefer GET: Apps Script 302-redirects the /exec URL
+ * and some clients drop a POST body on the follow. Default POST action is push.
+ */
+function doPost(e) {
+  e = e || { parameter: {} };
+  var params = e.parameter || {};
+  var body = null;
+  if (e.postData && e.postData.contents) {
+    try { body = JSON.parse(e.postData.contents); }
+    catch (err) { body = null; }
+  }
+  var action = String(params.action || (body && body.action) || 'push').toLowerCase();
+  var auth = authorizeAction_(action, providedKey_(params, body));
+  if (!auth.ok) return respond_({ error: 'unauthorised' }, params);
+  try {
+    if (action === 'import') return respond_(runImportAction_(), params);
+    if (action === 'push') return respond_(runPushAction_(parsePushInput_(params, body)), params);
+    return respond_({ error: 'unauthorised' }, params);
+  } catch (err) {
+    return respond_({ error: 'server', message: String(err && err.message ? err.message : err) }, params);
+  }
+}
+
+function providedKey_(params, body) {
+  if (params && params.key) return String(params.key);
+  if (body && body.key) return String(body.key);
+  return '';
+}
+
+function keysFromProps_() {
+  var p = PropertiesService.getScriptProperties();
+  return {
+    weight: p.getProperty(KEY_PROP) || '',
+    import: p.getProperty(IMPORT_KEY_PROP) || '',
+    push: p.getProperty(PUSH_KEY_PROP) || ''
+  };
+}
+
+function keyMatches_(provided, expected) {
+  return !!(expected && provided && String(provided) === String(expected));
+}
+
+/** Keep in sync with shared/api-auth.js. */
+function authorizeAction_(action, provided) {
+  var keys = keysFromProps_();
+  action = String(action || '').toLowerCase();
+  var isWeight = keyMatches_(provided, keys.weight);
+  var isImport = keyMatches_(provided, keys.import);
+  var isPush = keyMatches_(provided, keys.push);
+  if (action === 'import') {
+    if (isWeight || isImport) return { ok: true, role: isWeight ? 'weight' : 'import' };
+    return { ok: false, error: 'unauthorised' };
+  }
+  if (action === 'push') {
+    if (isPush) return { ok: true, role: 'push' };
+    return { ok: false, error: 'unauthorised' };
+  }
+  if (isWeight) return { ok: true, role: 'weight' };
+  return { ok: false, error: 'unauthorised' };
+}
+
+function runImportAction_() {
+  return importRenphoExports();
+}
+
+function runPushAction_(parsed) {
+  if (!parsed || parsed.error) {
+    return { ok: false, error: (parsed && parsed.error) || 'no readings' };
+  }
+  var sheet = SpreadsheetApp.getActive().getSheetByName(DATA_TAB);
+  if (!sheet) throw new Error('Missing tab "' + DATA_TAB + '"');
+  var result = applyReadings_(sheet, parsed.readings);
+  result.source = 'push';
+  result.skipped_bad = parsed.skipped || 0;
+  return result;
+}
+
+/** Keep in sync with shared/api-auth.js parsePushPayload. */
+function parsePushInput_(params, body) {
+  var items = [];
+  if (body != null) {
+    if (Object.prototype.toString.call(body) === '[object Array]') items = body;
+    else if (body.readings && Object.prototype.toString.call(body.readings) === '[object Array]') items = body.readings;
+    else if (typeof body === 'object' && (body.date || body.weight_kg != null || body.weight != null)) {
+      items = [body];
+    }
+  }
+  if (!items.length && params && (params.date || params.weight_kg != null || params.weight != null)) {
+    items = [params];
+  }
+  var readings = [];
+  var skipped = 0;
+  for (var i = 0; i < items.length; i++) {
+    var rec = readingFromPush_(items[i]);
+    if (rec) readings.push(rec);
+    else skipped++;
+  }
+  if (!readings.length) return { error: 'no readings', readings: [], skipped: skipped };
+  var byDay = {};
+  for (var j = 0; j < readings.length; j++) {
+    var r = readings[j];
+    var prev = byDay[r.date];
+    if (!prev) byDay[r.date] = r;
+    else if (r.timeSeconds != null && (prev.timeSeconds == null || r.timeSeconds < prev.timeSeconds)) {
+      byDay[r.date] = r;
+    }
+  }
+  var dates = Object.keys(byDay).sort();
+  return { readings: dates.map(function (d) { return byDay[d]; }), skipped: skipped };
+}
+
+function readingFromPush_(obj) {
+  if (!obj || typeof obj !== 'object') return null;
+  var date = dateKeyImp_(obj.date);
+  var kg = num_(obj.weight_kg != null ? obj.weight_kg : obj.weight);
+  if (!date || kg == null) return null;
+  var rec = {
+    date: date,
+    time: formatTimeImp_(obj.time || '') || '',
+    timeSeconds: parseTimeSeconds_(obj.time || ''),
+    kg: Math.round(kg * 100) / 100
+  };
+  var bmi = num_(obj.bmi);
+  if (bmi != null) rec.bmi = bmi;
+  var fat = num_(obj.body_fat_pct);
+  if (fat != null) rec.body_fat_pct = fat;
+  var lean = num_(obj.lean_mass_kg != null ? obj.lean_mass_kg : obj.fat_free_mass_kg);
+  if (lean != null) rec.fat_free_mass = lean;
+  return rec;
 }
 
 function respond_(obj, params) {
@@ -186,16 +331,7 @@ function lastRowInColumn_(sheet, col) {
 }
 
 function dateKey_(v) {
-  if (v instanceof Date && !isNaN(v.getTime())) {
-    return Utilities.formatDate(v, TZ, 'yyyy-MM-dd');
-  }
-  if (v == null || v === '') return null;
-  var t = String(v).trim();
-  var m = t.match(/^(\d{4})[.\-\/](\d{1,2})[.\-\/](\d{1,2})/);
-  if (m) {
-    return m[1] + '-' + pad2_(+m[2]) + '-' + pad2_(+m[3]);
-  }
-  return null;
+  return dateKeyImp_(v);
 }
 
 function num_(v) {

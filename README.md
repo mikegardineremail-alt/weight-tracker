@@ -29,6 +29,8 @@ Raw files for pasting:
 
 `doGet` reads the Goal weight cell and the Goals tab, and computes the summary from the Data tab. `Import.gs` installs a daily 7:30 am Perth trigger that imports the newest `RENPHO Health*.csv` from Drive, keeping the earliest reading per day. New dates are appended; for a date already on the sheet, only blank cells are filled and non-blank cells are never overwritten.
 
+The phone app has an **Import now** button that calls `doGet?action=import` with the key already stored on the phone. An iPhone Shortcut can push weight, BMI, body fat % and lean mass to `doGet?action=push` (a later full export fills any remaining blank cells on that day). Import-only and push-only keys live in Script Properties and are never committed here.
+
 ## What the app shows
 
 - **Headline:** 7-day average, latest weigh-in, change versus last week, 28-day pace, kilograms still to the sheet’s goal weight, projected date if losing.
