@@ -300,7 +300,7 @@ label{display:block;font-size:12.5px;letter-spacing:.1em;text-transform:uppercas
       <span id="ft">The key stays on this phone.</span>
       <button type="button" id="forget">Forget key</button>
     </div>
-    <p class="ver" id="appver">App v17</p>
+    <p class="ver" id="appver">App v18</p>
 
     <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
     <nav class="tabbar" id="tabbar" aria-label="Sections">
@@ -341,7 +341,7 @@ label{display:block;font-size:12.5px;letter-spacing:.1em;text-transform:uppercas
 <script>
 (function(){
 'use strict';
-var APP_VERSION = 'v17';
+var APP_VERSION = 'v18';
 var LS_URL = 'wt_api_url';
 var LS_KEY = 'wt_api_key';
 var LS_RANGE = 'wt_range';
@@ -1008,11 +1008,26 @@ function checkBadgeToast(){
   updateBadgeDot();
 }
 
+function isSingleGoal(goal){
+  if (typeof goal==='number') return isFinite(goal);
+  if (typeof goal==='string'){
+    var t = goal.trim().replace(/,/g,'');
+    if (!t) return false;
+    var n = t.replace(/[–—−‑]/g,'-');
+    if (/(?:-?\d+(?:\.\d+)?)\s*(?:-|to)\s*-?\d/i.test(n)) return false;  // a range, not one number
+    return isFinite(Number(n));
+  }
+  return false;
+}
 function noGoalFor(g){
   var key = measureKey(g.measure);
   var goal = g.goal;
-  if (key==='visceral_fat' && goal==null && g.current!=null && g.current>VISC_HIGH) goal = VISC_HIGH;
-  return goal==null || (g.current!=null && Math.abs(goal-g.current)<1e-6 && /^no\b/i.test(String(g.healthy_range||'')));
+  if (key==='visceral_fat' && !isSingleGoal(goal) && g.current!=null && g.current>VISC_HIGH) goal = VISC_HIGH;
+  // BMR's "goal" is a planning range, not a target. Any measure whose goal isn't a single number is treated the same.
+  if (key==='bmr_kcal') return true;
+  if (!isSingleGoal(goal)) return true;
+  goal = typeof goal==='number' ? goal : Number(String(goal).trim().replace(/,/g,''));
+  return (g.current!=null && Math.abs(goal-g.current)<1e-6 && /^no\b/i.test(String(g.healthy_range||'')));
 }
 function renderGoals(){
   var box = $('grows'), card = $('goals');
