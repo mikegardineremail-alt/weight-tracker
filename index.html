@@ -238,7 +238,7 @@ label{display:block;font-size:12.5px;letter-spacing:.1em;text-transform:uppercas
       <span id="ft">The key stays on this phone.</span>
       <button type="button" id="forget">Forget key</button>
     </div>
-    <p class="ver" id="appver">App v9</p>
+    <p class="ver" id="appver">App v10</p>
   </section>
 </div>
 
@@ -258,7 +258,7 @@ label{display:block;font-size:12.5px;letter-spacing:.1em;text-transform:uppercas
 <script>
 (function(){
 'use strict';
-var APP_VERSION = 'v9';
+var APP_VERSION = 'v10';
 var LS_URL = 'wt_api_url';
 var LS_KEY = 'wt_api_key';
 var LS_RANGE = 'wt_range';
@@ -750,9 +750,9 @@ function renderGoals(){
     else if (remain!=null && isFinite(remain) && Math.abs(remain)<1e-6) togoTxt = 'At goal';
     else if (remain!=null && isFinite(remain)){
       var amt = Number(Math.abs(remain)).toFixed(dec)+rowUnit;
-      if (g.goal!=null && g.current!=null && g.goal < g.current) togoTxt = '▼ '+amt+' to lose';
-      else if (g.goal!=null && g.current!=null && g.goal > g.current) togoTxt = '▲ '+amt+' to gain';
-      else togoTxt = amt+' to go';
+      if (g.goal!=null && g.current!=null && g.goal < g.current) togoTxt = '▼ '+amt+' to goal';
+      else if (g.goal!=null && g.current!=null && g.goal > g.current) togoTxt = '▲ '+amt+' to goal';
+      else togoTxt = amt+' to goal';
     }
     var barW = prog==null ? 0 : Math.round(prog*1000)/10;
     var tick = prevPos==null ? '' : '<b style="left:'+(prevPos*100).toFixed(1)+'%" title="Previous goal"></b>';
@@ -766,7 +766,7 @@ function renderGoals(){
     return '<button type="button" class="grow '+tone+on+'" data-i="'+i+'" data-key="'+(key||'')+'" '+(canChart?'':'data-static="1"')+'>'+
       '<div class="gh"><span class="gn">'+esc(g.measure)+'</span><span class="gv '+tone+'">'+nfmt(g.current)+' → '+nfmt(g.goal)+(isVisc?' (rating)':'')+'</span></div>'+
       '<div class="gbarw"><div class="gbar" aria-hidden="true"><i style="width:'+barW+'%"></i>'+tick+'</div>'+pctTxt+'</div>'+
-      '<div class="gmeta">'+(togoTxt?('<b>'+togoTxt+'</b>'):'')+(g.conservative!=null?((togoTxt?' · ':'')+'cons. '+nfmt(g.conservative)):'')+(healthyNote?('<span class="ghn">'+esc(healthyNote)+'</span>'):'')+'</div>'+
+      '<div class="gmeta">'+(togoTxt?('<b>'+togoTxt+'</b>'):'')+(healthyNote?('<span class="ghn">'+esc(healthyNote)+'</span>'):'')+'</div>'+
     '</button>';
   }).join('');
   var pk = $('gk-prev');
