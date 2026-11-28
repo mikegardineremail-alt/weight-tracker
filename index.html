@@ -104,6 +104,14 @@ button.impbtn .sp{width:16px;height:16px;border-radius:50%;border:2.5px solid rg
 .gmeta b{color:#cfd5e6;font-weight:600}
 .ghn{display:block;margin-top:1px;white-space:normal}
 .grows{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.tabpanel{display:block}
+#app{padding-bottom:calc(76px + var(--sab))}
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:20;padding:8px calc(12px + var(--sar)) calc(8px + var(--sab)) calc(12px + var(--sal));background:rgba(7,9,15,.82);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-top:1px solid var(--line)}
+.tabbar-in{max-width:520px;margin:0 auto;display:flex;gap:8px}
+.tab{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 0 6px;border-radius:14px;color:#7a8296;font-size:12px;font-weight:650;letter-spacing:.02em;transition:background .15s ease,color .15s ease}
+.tab svg{width:22px;height:22px}
+.tab.sel{color:#a5f3fc;background:rgba(34,211,238,.13)}
+.tab:active{transform:scale(.97)}
 .gitem{display:flex;flex-direction:column}
 .gitem.open .grow{border-radius:16px 16px 0 0;border-bottom-color:transparent}
 .gpanel{border:1px solid rgba(34,211,238,.4);border-top:0;border-radius:0 0 16px 16px;background:rgba(34,211,238,.05);padding:6px 8px 10px}
@@ -181,6 +189,7 @@ label{display:block;font-size:12.5px;letter-spacing:.1em;text-transform:uppercas
     <div class="ex hidden" id="exbanner">EXAMPLE DATA — not live weigh-ins</div>
     <div class="errbox hidden" id="apperr"></div>
 
+    <div class="tabpanel" id="tab-summary">
     <section class="card">
       <div class="lbl">7-day average</div>
       <div class="hero">
@@ -223,12 +232,16 @@ label{display:block;font-size:12.5px;letter-spacing:.1em;text-transform:uppercas
       </div>
     </section>
 
+    <button type="button" class="impbtn" id="import-now">Import now</button>
+    <p class="hint" id="impstatus-foot" role="status" aria-live="polite" style="margin:0 4px 12px;min-height:1.4em;text-align:center"></p>
+    </div>
 
+    <div class="tabpanel hidden" id="tab-body">
     <section class="card" id="goals">
       <div class="chd">
         <div>
           <div class="lbl">Body goals</div>
-          <div class="sub">tap a row with a goal to open its chart (weight is the main chart above)</div>
+          <div class="sub">tap a row with a goal to open its chart (weight’s chart is on the Summary tab)</div>
         </div>
       </div>
       <div class="grows" id="grows"></div>
@@ -240,15 +253,26 @@ label{display:block;font-size:12.5px;letter-spacing:.1em;text-transform:uppercas
         <div class="gk hidden" id="gk-prev"><i class="d tk"></i><span><b>Line on a bar</b> = your previous goal, before you reset it.</span></div>
       </div>
     </section>
-
-    <button type="button" class="impbtn" id="import-now">Import now</button>
-    <p class="hint" id="impstatus-foot" role="status" aria-live="polite" style="margin:0 4px 12px;min-height:1.4em;text-align:center"></p>
+    </div>
 
     <div class="foot">
       <span id="ft">The key stays on this phone.</span>
       <button type="button" id="forget">Forget key</button>
     </div>
-    <p class="ver" id="appver">App v12</p>
+    <p class="ver" id="appver">App v13</p>
+
+    <nav class="tabbar" id="tabbar" aria-label="Sections">
+      <div class="tabbar-in">
+        <button type="button" class="tab sel" id="tabbtn-summary" data-tab="summary" aria-current="page">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l5-6 4 3 8-9"/><path d="M3 21h18"/></svg>
+          <span>Summary</span>
+        </button>
+        <button type="button" class="tab" id="tabbtn-body" data-tab="body">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="5" r="2.5"/><path d="M12 8v6M8 21l4-7 4 7M6 11h12"/></svg>
+          <span>Body</span>
+        </button>
+      </div>
+    </nav>
   </section>
 </div>
 
@@ -268,10 +292,11 @@ label{display:block;font-size:12.5px;letter-spacing:.1em;text-transform:uppercas
 <script>
 (function(){
 'use strict';
-var APP_VERSION = 'v12';
+var APP_VERSION = 'v13';
 var LS_URL = 'wt_api_url';
 var LS_KEY = 'wt_api_key';
 var LS_RANGE = 'wt_range';
+var LS_TAB = 'wt_tab';
 var GOAL = 85;
 var VISC_LOW = 1, VISC_HIGH = 9;
 // Built-in healthy ranges (adult man, 40s–50s, normal build). Used in preference to the Sheet's text.
@@ -810,6 +835,25 @@ function renderGoals(){
   }
 }
 
+function showTab(name, keepScroll){
+  if (name!=='body') name = 'summary';
+  state.tab = name;
+  try{ localStorage.setItem(LS_TAB, name); }catch(e){}
+  var sm=$('tab-summary'), bd=$('tab-body');
+  if (sm) sm.classList.toggle('hidden', name!=='summary');
+  if (bd) bd.classList.toggle('hidden', name!=='body');
+  ['summary','body'].forEach(function(t){
+    var b=$('tabbtn-'+t); if(!b) return;
+    var on = t===name;
+    b.classList.toggle('sel', on);
+    if (on) b.setAttribute('aria-current','page'); else b.removeAttribute('aria-current');
+  });
+  if (state.data){
+    if (name==='body') renderGoals(); else redrawChart(state.scrub);   // redraw now that the panel has a width
+  }
+  if (!keepScroll) window.scrollTo(0,0);
+}
+
 function selectMeasure(key){
   state.measure = key || 'kg';
   state.scrub = null;
@@ -1058,13 +1102,17 @@ if ($('chweight')) $('chweight').addEventListener('click', function(){ selectMea
 if ($('grows')) $('grows').addEventListener('click', function(e){
   var b=e.target.closest('button.grow');
   if(!b || b.hasAttribute('data-static')) return;   // rows with no goal don't expand
-  if (b.hasAttribute('data-primary')){ var tr=$('trend'); if (tr) tr.scrollIntoView({block:'start', behavior:'smooth'}); return; }   // weight: the main chart
+  if (b.hasAttribute('data-primary')){ showTab('summary'); return; }   // weight: the main chart lives on the Summary tab
   var key=b.getAttribute('data-key');
   if (!key) return;
   state.open = (state.open===key) ? null : key;
   renderGoals();
 });
 
+if ($('tabbar')) $('tabbar').addEventListener('click', function(e){
+  var b=e.target.closest('button[data-tab]');
+  if (b) showTab(b.getAttribute('data-tab'));
+});
 bindScrub();
 window.addEventListener('resize', function(){ if(state.data) render(); });
 
@@ -1084,6 +1132,7 @@ if ('serviceWorker' in navigator && (location.protocol==='https:' || location.ho
 }
 
 $('appver').textContent = 'App ' + APP_VERSION;
+showTab(localStorage.getItem(LS_TAB)==='body' ? 'body' : 'summary', true);
 if (getCreds()) load();
 else showSetup();
 })();
