@@ -94,11 +94,19 @@ button.impbtn .sp{width:16px;height:16px;border-radius:50%;border:2.5px solid rg
 .gbar{position:relative;height:8px;border-radius:8px;background:rgba(255,255,255,.07);margin:8px 0 6px}
 .gbar>i{display:block;height:100%;border-radius:8px;background:var(--warm);width:0}
 .grow.ok .gbar>i{background:var(--ok)}
+.grow:not(.ok):not(.mid) .gbar>i{background:#8b93a7}
 .gbar>b{position:absolute;top:-3px;width:2px;height:14px;margin-left:-1px;background:#eef2ff;opacity:.75;border-radius:1px}
 .gmeta{font-size:13px;color:#8b93a7;line-height:1.35}
 .gmeta b{color:#cfd5e6;font-weight:600}
-.ghn{display:block;margin-top:1px;white-space:nowrap}
+.ghn{display:block;margin-top:1px;white-space:normal}
 .grows{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.gkey{margin-top:12px;padding-top:10px;border-top:1px solid rgba(255,255,255,.06);display:flex;flex-direction:column;gap:6px}
+.gk{display:flex;align-items:flex-start;gap:8px;font-size:12.5px;line-height:1.35;color:#8b93a7}
+.gk b{color:#cfd5e6;font-weight:600}
+.gk .d{flex:none;width:10px;height:10px;border-radius:50%;margin-top:3px;background:#737b90}
+.gk .d.ok{background:var(--ok)}
+.gk .d.mid{background:#fde68a}
+.gk .d.tk{width:2px;height:12px;border-radius:1px;margin:2px 4px 0 4px;background:#eef2ff;opacity:.8}
 /* setup */
 .setup{flex:1;display:flex;flex-direction:column;justify-content:center;padding-bottom:24px}
 .setup .card{padding:24px}
@@ -211,6 +219,12 @@ label{display:block;font-size:12.5px;letter-spacing:.1em;text-transform:uppercas
         </div>
       </div>
       <div class="grows" id="grows"></div>
+      <div class="gkey" aria-label="Colour key">
+        <div class="gk"><i class="d ok"></i><span><b>Green</b> = inside the healthy range</span></div>
+        <div class="gk"><i class="d mid"></i><span><b>Yellow</b> = outside the healthy range</span></div>
+        <div class="gk"><i class="d"></i><span><b>Grey</b> = no healthy range for this measure</span></div>
+        <div class="gk"><i class="d tk"></i><span><b>Line on a bar</b> = your first (“cons.”) goal. It doesn’t mark where the colour changes. The bar’s right end is the full goal.</span></div>
+      </div>
     </section>
 
     <button type="button" class="impbtn" id="import-now">Import now</button>
@@ -220,7 +234,7 @@ label{display:block;font-size:12.5px;letter-spacing:.1em;text-transform:uppercas
       <span id="ft">The key stays on this phone.</span>
       <button type="button" id="forget">Forget key</button>
     </div>
-    <p class="ver" id="appver">App v7</p>
+    <p class="ver" id="appver">App v8</p>
   </section>
 </div>
 
@@ -240,12 +254,21 @@ label{display:block;font-size:12.5px;letter-spacing:.1em;text-transform:uppercas
 <script>
 (function(){
 'use strict';
-var APP_VERSION = 'v7';
+var APP_VERSION = 'v8';
 var LS_URL = 'wt_api_url';
 var LS_KEY = 'wt_api_key';
 var LS_RANGE = 'wt_range';
 var GOAL = 85;
 var VISC_LOW = 1, VISC_HIGH = 9;
+// Built-in healthy ranges (adult man, 40s–50s, normal build). Used in preference to the Sheet's text.
+// Measures not listed here (weight, muscle, lean/fat/water mass, BMR, metabolic age...) have no meaningful range.
+var HEALTHY = {
+  bmi:                  { lo:18.5, hi:24.9, txt:'18.5–24.9 (WHO)' },
+  body_fat_pct:         { lo:18,   hi:24,   txt:'18–24% (men in their 40s–50s)' },
+  body_water_pct:       { lo:50,   hi:65,   txt:'50–65% (adult men)' },
+  subcutaneous_fat_pct: { lo:8.6,  hi:16.7, txt:'8.6–16.7% (Renpho standard for men)' },
+  visceral_fat:         { lo:VISC_LOW, hi:VISC_HIGH, txt:'1–9 (scale 1–59; 10+ is high)' }
+};
 var STALE_DAYS = 2;
 var TZ = 'Australia/Perth';
 var state = { data: null, range: localStorage.getItem(LS_RANGE) || '3M', scrub: null, chart: null, measure: 'kg' };
@@ -331,19 +354,34 @@ function progressToward(start, current, goal){
 }
 function inHealthyRange(value, rangeText){
   if (value==null || !isFinite(value) || rangeText==null) return null;
-  var s = String(rangeText).replace(/[–—−]/g,'-').replace(/\s+/g,' ').trim();
-  if (!s || s==='--' || s==='-' || /^n\/?a$/i.test(s)) return null;
-  var m = s.match(/^(-?\d+(?:\.\d+)?)\s*(?:-|to)\s*(-?\d+(?:\.\d+)?)/i);
-  if (m) return value>=+m[1] && value<=+m[2];
-  m = s.match(/^(>=|<=|>|<|≥|≤)\s*(-?\d+(?:\.\d+)?)/);
+  var s = String(rangeText).replace(/[–—−‑]/g,'-').replace(/\s+/g,' ').trim();
+  if (!s || s==='--' || s==='-' || /^n\/?a$/i.test(s) || /^no\b/i.test(s) || /personal goal/i.test(s)) return null;
+  // "18-24%", "About 18–24% for men...", "18.5-24.9 (WHO)", "50 to 65"
+  var m = s.match(/(-?\d+(?:\.\d+)?)\s*(?:-|to)\s*(-?\d+(?:\.\d+)?)/i);
   if (m){
-    var n=+m[2];
-    if (m[1]==='>=' || m[1]==='≥') return value>=n;
-    if (m[1]==='<=' || m[1]==='≤') return value<=n;
-    if (m[1]==='>') return value>n;
-    if (m[1]==='<') return value<n;
+    var lo=+m[1], hi=+m[2];
+    if (lo>hi){ var t=lo; lo=hi; hi=t; }
+    return value>=lo && value<=hi;
+  }
+  // "<= 9", "Under 10", "Over 60"
+  m = s.match(/(>=|<=|>|<|≥|≤|under|below|less than|over|above|more than|at least|at most|up to)\s*(-?\d+(?:\.\d+)?)/i);
+  if (m){
+    var n=+m[2], w=m[1].toLowerCase();
+    if (w==='>=' || w==='≥' || w==='at least') return value>=n;
+    if (w==='<=' || w==='≤' || w==='at most' || w==='up to') return value<=n;
+    if (w==='>' || w==='over' || w==='above' || w==='more than') return value>n;
+    return value<n;   // <, under, below, less than
   }
   return null;
+}
+function healthyInfo(key, value, rangeText){
+  var b = key && HEALTHY[key];
+  if (b){
+    var ok = (value==null || !isFinite(value)) ? null : (value>=b.lo && value<=b.hi);
+    return { ok: ok, note: 'Healthy range ' + b.txt };
+  }
+  var ok2 = inHealthyRange(value, rangeText);
+  return { ok: ok2, note: rangeText ? (ok2===null ? String(rangeText) : 'Healthy range ' + rangeText) : '' };
 }
 function esc(s){ return String(s).replace(/[&<>"]/g, function(c){ return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]; }); }
 function measureMeta(){
@@ -685,7 +723,8 @@ function renderGoals(){
     var start = key ? firstHistoryValue(hist, key) : null;
     var prog = progressToward(start!=null?start:g.current, g.current, g.goal);
     // Visceral fat is a Renpho rating (scale 1–59), not a percentage: 1–9 healthy, 10+ high.
-    var healthy = isVisc ? (g.current==null||!isFinite(g.current) ? null : (g.current>=VISC_LOW && g.current<=VISC_HIGH)) : inHealthyRange(g.current, g.healthy_range);
+    var hi = healthyInfo(key, g.current, g.healthy_range);
+    var healthy = hi.ok;
     var tone = healthy===true ? 'ok' : (healthy===false ? 'mid' : '');
     var on = key && state.measure===key ? ' on' : '';
     var canChart = !!(key && firstHistoryValue(hist, key)!=null);
@@ -710,7 +749,7 @@ function renderGoals(){
     }
     var barW = prog==null ? 0 : Math.round(prog*1000)/10;
     var tick = consPos==null ? '' : '<b style="left:'+(consPos*100).toFixed(1)+'%" title="Conservative goal"></b>';
-    var healthyNote = isVisc ? 'Healthy range 1–9 (scale 1–59; 10+ is high)' : (g.healthy_range ? ('Healthy range '+g.healthy_range) : '');
+    var healthyNote = hi.note;
     return '<button type="button" class="grow '+tone+on+'" data-i="'+i+'" data-key="'+(key||'')+'" '+(canChart?'':'data-static="1"')+'>'+
       '<div class="gh"><span class="gn">'+esc(g.measure)+'</span><span class="gv '+tone+'">'+nfmt(g.current)+' → '+nfmt(g.goal)+(isVisc?' (rating)':'')+'</span></div>'+
       '<div class="gbar" aria-hidden="true"><i style="width:'+barW+'%"></i>'+tick+'</div>'+
