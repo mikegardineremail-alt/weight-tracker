@@ -73,6 +73,15 @@ h1{font-size:26px;font-weight:700;letter-spacing:-.02em;color:var(--txt);line-he
 .foot{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:4px 4px 0;color:#737b90;font-size:13.5px}
 .foot button{color:#a3abbe;font-weight:600;padding:8px 4px}
 .foot button:active{color:var(--txt)}
+button.impbtn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:50px;border:0;border-radius:16px;padding:14px 16px;font-size:16.5px;font-weight:650;background:rgba(34,211,238,.16);color:#a5f3fc;margin:0 0 10px;-webkit-tap-highlight-color:transparent;transition:transform .08s ease,background .15s ease,color .15s ease}
+button.impbtn:active:not(:disabled){transform:scale(.96);background:rgba(34,211,238,.34)}
+button.impbtn.busy{background:rgba(255,255,255,.08);color:var(--mut);transform:scale(.98)}
+button.impbtn.ok{background:rgba(52,211,153,.2);color:#6ee7b7}
+button.impbtn.warn{background:rgba(251,191,36,.18);color:#fde68a}
+button.impbtn.err{background:rgba(251,113,133,.2);color:#fecdd3}
+button.impbtn:disabled{opacity:1}
+button.impbtn .sp{width:16px;height:16px;border-radius:50%;border:2.5px solid rgba(255,255,255,.25);border-top-color:currentColor;animation:spin .8s linear infinite;flex:none}
+.ver{font-size:12px;color:#596075;text-align:center;margin:10px 0 0;letter-spacing:.04em}
 
 .chback{font-size:13.5px;font-weight:600;color:#a5f3fc;background:rgba(34,211,238,.13);border-radius:99px;padding:4px 12px}
 .grow{display:block;width:100%;text-align:left;border:1px solid var(--line);border-radius:16px;padding:11px 12px 10px;background:rgba(255,255,255,.02)}
@@ -204,14 +213,14 @@ label{display:block;font-size:12.5px;letter-spacing:.1em;text-transform:uppercas
       <div class="grows" id="grows"></div>
     </section>
 
+    <button type="button" class="impbtn" id="import-now">Import now</button>
+    <p class="hint" id="impstatus-foot" role="status" aria-live="polite" style="margin:0 4px 12px;min-height:1.4em;text-align:center"></p>
+
     <div class="foot">
       <span id="ft">The key stays on this phone.</span>
-      <span style="display:flex;gap:12px;align-items:center">
-        <button type="button" id="import-now">Import now</button>
-        <button type="button" id="forget">Forget key</button>
-      </span>
+      <button type="button" id="forget">Forget key</button>
     </div>
-    <p class="hint" id="impstatus-foot" role="status" aria-live="polite" style="margin:8px 4px 0;min-height:1.4em"></p>
+    <p class="ver" id="appver">App v6</p>
   </section>
 </div>
 
@@ -221,7 +230,7 @@ label{display:block;font-size:12.5px;letter-spacing:.1em;text-transform:uppercas
     <p style="color:var(--mut);font-size:15px;line-height:1.45;margin-bottom:14px">The API URL and key are stored only in this phone’s localStorage. The sheet stays private.</p>
     <label>Web app URL</label>
     <div class="fld" id="set-url" style="word-break:break-all;font-size:13.5px;color:var(--mut)"></div>
-    <button class="btn" type="button" id="import-now-sheet">Import now</button>
+    <button class="btn impbtn" type="button" id="import-now-sheet">Import now</button>
     <p class="hint" id="impstatus" style="margin-top:10px;margin-bottom:8px"></p>
     <button class="btn" type="button" id="forget2" style="background:rgba(251,113,133,.14);color:#fecdd3">Forget key and URL</button>
     <button class="btn" type="button" id="close-sheet" style="background:rgba(255,255,255,.06);color:var(--txt);margin-top:8px">Done</button>
@@ -231,6 +240,7 @@ label{display:block;font-size:12.5px;letter-spacing:.1em;text-transform:uppercas
 <script>
 (function(){
 'use strict';
+var APP_VERSION = 'v6';
 var LS_URL = 'wt_api_url';
 var LS_KEY = 'wt_api_key';
 var LS_RANGE = 'wt_range';
@@ -477,31 +487,70 @@ function summariseImport(data){
   return msg;
 }
 
+var impTimer = null;
+function setImportButton(stateName, label){
+  ['import-now','import-now-sheet'].forEach(function(id){
+    var b = $(id);
+    if (!b) return;
+    b.classList.remove('busy','ok','warn','err');
+    if (stateName) b.classList.add(stateName);
+    b.disabled = (stateName === 'busy');
+    b.setAttribute('aria-busy', stateName === 'busy' ? 'true' : 'false');
+    b.textContent = '';
+    if (stateName === 'busy'){
+      var sp = document.createElement('span'); sp.className = 'sp'; b.appendChild(sp);
+    }
+    b.appendChild(document.createTextNode(label || 'Import now'));
+  });
+}
+
+function importOutcome(data){
+  if (!data || data.error) return { cls:'err', label:'✕ Failed – tap to retry' };
+  var n = (data.appended||0) + (data.filled_rows||0);
+  var label = n ? '✓ Added ' + n : '✓ Up to date';
+  var binBad = data.needs_drive_auth || (data.trash_errors && data.trash_errors.length);
+  return { cls: binBad ? 'warn' : 'ok', label: label };
+}
+
+function finishImport(cls, label){
+  setImportButton(cls, label);
+  if (impTimer) clearTimeout(impTimer);
+  impTimer = setTimeout(function(){ setImportButton('', 'Import now'); }, 5000);
+}
+
 async function importNow(){
   var c = getCreds();
   if (!c){ showSetup('Paste the web app URL and key first.'); return; }
-  var buttons = ['import-now','import-now-sheet'].map($).filter(Boolean);
-  buttons.forEach(function(b){ b.disabled = true; });
-  setImportStatus('Importing…');
+  if (impTimer){ clearTimeout(impTimer); impTimer = null; }
+  setImportButton('busy', 'Importing…');
+  setImportStatus('Contacting Google… this can take up to a minute.');
   setRefreshing(true);
+  var outcome = { cls:'err', label:'✕ Failed – tap to retry' };
   try {
     var sep = c.url.indexOf('?')>=0 ? '&' : '?';
     var endpoint = c.url + sep + 'action=import&key=' + encodeURIComponent(c.key);
     var data;
     try {
-      var res = await fetch(endpoint, { method:'GET', credentials:'omit', redirect:'follow', cache:'no-store' });
+      var ctl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+      var to = ctl ? setTimeout(function(){ ctl.abort(); }, 70000) : null;
+      var opts = { method:'GET', credentials:'omit', redirect:'follow', cache:'no-store' };
+      if (ctl) opts.signal = ctl.signal;
+      var res = await fetch(endpoint, opts);
+      if (to) clearTimeout(to);
       data = await res.json();
     } catch (e) {
+      if (to) clearTimeout(to);
       data = await jsonp(endpoint, 60000);
     }
     setImportStatus(summariseImport(data));
+    outcome = importOutcome(data);
     if (data && !data.error) await load();
     else if (data && data.error==='unauthorised') showSetup('That key was not accepted. Check the URL and key, then try again.');
   } catch (e) {
     setImportStatus('Could not import. '+((e && e.message) || e));
   } finally {
-    buttons.forEach(function(b){ b.disabled = false; });
     setRefreshing(false);
+    finishImport(outcome.cls, outcome.label);
   }
 }
 
@@ -922,9 +971,21 @@ bindScrub();
 window.addEventListener('resize', function(){ if(state.data) render(); });
 
 if ('serviceWorker' in navigator && (location.protocol==='https:' || location.hostname==='localhost' || location.hostname==='127.0.0.1')){
-  navigator.serviceWorker.register('sw.js').catch(function(){});
+  var hadController = !!navigator.serviceWorker.controller;
+  var reloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', function(){
+    if (!hadController || reloaded) return;   // first install: nothing stale to replace
+    reloaded = true;
+    location.reload();
+  });
+  navigator.serviceWorker.register('sw.js', { updateViaCache:'none' }).then(function(reg){
+    function check(){ try{ reg.update(); }catch(e){} }
+    check();
+    document.addEventListener('visibilitychange', function(){ if (!document.hidden) check(); });
+  }).catch(function(){});
 }
 
+$('appver').textContent = 'App ' + APP_VERSION;
 if (getCreds()) load();
 else showSetup();
 })();
