@@ -211,6 +211,7 @@ label{display:block;font-size:12.5px;letter-spacing:.1em;text-transform:uppercas
         <button type="button" id="forget">Forget key</button>
       </span>
     </div>
+    <p class="hint" id="impstatus-foot" role="status" aria-live="polite" style="margin:8px 4px 0;min-height:1.4em"></p>
   </section>
 </div>
 
@@ -414,11 +415,11 @@ function showApp(){
   $('app').classList.remove('hidden');
 }
 
-function jsonp(url){
+function jsonp(url, timeoutMs){
   return new Promise(function(resolve, reject){
     var cb = 'wtcb'+Date.now().toString(36)+Math.floor(Math.random()*1e4);
     var s = document.createElement('script');
-    var t = setTimeout(function(){ cleanup(); reject(new Error('Timed out')); }, 15000);
+    var t = setTimeout(function(){ cleanup(); reject(new Error('Timed out')); }, timeoutMs || 15000);
     function cleanup(){ clearTimeout(t); try{ delete window[cb]; }catch(e){ window[cb]=undefined; } if(s.parentNode)s.parentNode.removeChild(s); }
     window[cb] = function(data){ cleanup(); resolve(data); };
     s.onerror = function(){ cleanup(); reject(new Error('Could not reach the script')); };
@@ -444,20 +445,36 @@ function setRefreshing(on){
 }
 
 function setImportStatus(msg){
-  var el = $('impstatus');
-  if (el) el.textContent = msg || '';
+  ['impstatus','impstatus-foot'].forEach(function(id){
+    var el = $(id);
+    if (el) el.textContent = msg || '';
+  });
 }
+
+function plural(n, one, many){ return n + ' ' + (n===1 ? one : many); }
 
 function summariseImport(data){
   if (!data) return 'Import failed.';
   if (data.error === 'unauthorised') return 'That key was not accepted.';
-  if (data.error === 'no file') return 'No RENPHO Health CSV was found in Drive.';
+  if (data.error === 'no file') return 'No RENPHO export was found in Drive.';
   if (data.error) return data.message || data.error;
-  var bits = [];
-  bits.push((data.appended||0) + ' added');
-  bits.push((data.filled_rows||0) + ' filled');
-  bits.push((data.unchanged||0) + ' unchanged');
-  return bits.join(', ') + '.';
+  var added = data.appended||0, filled = data.filled_rows||0, same = data.unchanged||0;
+  var msg;
+  if (!added && !filled){
+    var n = data.file_rows;
+    msg = 'Already up to date.' + (n!=null ? ' The latest export had ' + plural(n,'reading','readings') + ' and nothing new to add.' : ' Nothing new to add.');
+  } else {
+    msg = 'Imported: ' + added + ' added, ' + filled + ' filled, ' + same + ' unchanged.';
+  }
+  var errs = (data.trash_errors && data.trash_errors.length) || 0;
+  if (data.needs_drive_auth){
+    msg += ' Older export copies could not be binned: Google still needs Drive permission for the script.';
+  } else if (errs){
+    msg += ' ' + plural(errs,'older export copy','older export copies') + ' could not be binned.';
+  } else if (data.trashed_old && data.trashed_old.length){
+    msg += ' Binned ' + plural(data.trashed_old.length,'older copy','older copies') + '.';
+  }
+  return msg;
 }
 
 async function importNow(){
@@ -475,7 +492,7 @@ async function importNow(){
       var res = await fetch(endpoint, { method:'GET', credentials:'omit', redirect:'follow', cache:'no-store' });
       data = await res.json();
     } catch (e) {
-      data = await jsonp(endpoint);
+      data = await jsonp(endpoint, 60000);
     }
     setImportStatus(summariseImport(data));
     if (data && !data.error) await load();

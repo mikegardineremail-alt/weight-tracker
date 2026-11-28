@@ -2,7 +2,7 @@
  * Caches the app shell only. Never caches API responses, especially
  * anything with a key= parameter or a Google Apps Script host.
  */
-const CACHE = 'weight-tracker-shell-v3';
+const CACHE = 'weight-tracker-shell-v5';
 const SHELL = [
   './',
   './index.html',
