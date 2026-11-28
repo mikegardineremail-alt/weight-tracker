@@ -90,6 +90,8 @@ button.impbtn .sp{width:16px;height:16px;border-radius:50%;border:2.5px solid rg
 .gn{font-size:15.5px;font-weight:650;letter-spacing:-.01em}
 .gv{font-size:14.5px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--mut);white-space:nowrap}
 .gv.ok{color:var(--ok)}
+.gv{flex:0 0 auto}
+.gn{min-width:0}
 .gv.mid{color:#fde68a}
 .gbarw{display:flex;align-items:center;gap:10px;margin:8px 0 6px}
 .gbar{position:relative;flex:1;height:8px;border-radius:8px;background:rgba(255,255,255,.07)}
@@ -261,7 +263,7 @@ label{display:block;font-size:12.5px;letter-spacing:.1em;text-transform:uppercas
       <span id="ft">The key stays on this phone.</span>
       <button type="button" id="forget">Forget key</button>
     </div>
-    <p class="ver" id="appver">App v14</p>
+    <p class="ver" id="appver">App v15</p>
 
     <nav class="tabbar" id="tabbar" aria-label="Sections">
       <div class="tabbar-in">
@@ -294,7 +296,7 @@ label{display:block;font-size:12.5px;letter-spacing:.1em;text-transform:uppercas
 <script>
 (function(){
 'use strict';
-var APP_VERSION = 'v14';
+var APP_VERSION = 'v15';
 var LS_URL = 'wt_api_url';
 var LS_KEY = 'wt_api_key';
 var LS_RANGE = 'wt_range';
@@ -747,6 +749,32 @@ function lastPointWith(hist, key){
   return hist.length ? hist[hist.length-1] : null;
 }
 
+/* Fit "start → now → goal" on one line next to the name: shrink the font, then fall back to the short form. */
+function fitGoalHeads(box){
+  var heads = box.querySelectorAll('.gh');
+  Array.prototype.forEach.call(heads, function(gh){
+    var gv = gh.querySelector('.gv'), gn = gh.querySelector('.gn');
+    var vf = gv && gv.querySelector('.gvf'), vc = gv && gv.querySelector('.gvc'), vs = gv && gv.querySelector('.gvs');
+    if (!gv || !gn || !vf || !vc || !vs || !gh.clientWidth) return;
+    function fits(){
+      var r = gn.getBoundingClientRect();
+      return gv.scrollWidth <= gv.clientWidth + 1 && r.height < 26 && gh.scrollWidth <= gh.clientWidth + 1;
+    }
+    gn.style.fontSize = '';
+    function tryForm(el, sizes){
+      vf.hidden = vc.hidden = vs.hidden = true; el.hidden = false;
+      for (var i=0;i<sizes.length;i++){ gv.style.fontSize = sizes[i]+'px'; if (fits()) return true; }
+      return false;
+    }
+    // 1) full "start → now → goal" with units, shrinking; 2) units only on the last number, shrinking further; 3) drop "start"
+    if (tryForm(vf, [14.5, 13.5, 12.5, 11.5])) return;
+    if (tryForm(vc, [14.5, 13.5, 12.5, 11.5, 10.5])) return;
+    gn.style.fontSize = '13.5px';                      // shrink the name a touch before giving up "start"
+    if (tryForm(vc, [11.5, 10.5])) return;
+    gn.style.fontSize = '';
+    tryForm(vs, [14.5, 13.5]);
+  });
+}
 function noGoalFor(g){
   var key = measureKey(g.measure);
   var goal = g.goal;
@@ -815,8 +843,14 @@ function renderGoals(){
     var isOpen = canOpen && state.open===key;
     var on = isOpen ? ' on' : '';
     var vTag = isVisc ? ' (rating)' : '';
-    var headVal = noGoal ? nfmt(g.current)+vTag : nfmt(g.current)+' → '+nfmt(g.goal)+vTag;
-    var startNow = noGoal ? '<div class="gsn">Start '+nfmt(start!=null?start:g.current)+vTag+' → Now '+nfmt(g.current)+vTag+'</div>' : '';
+    // Top right: start → now → goal (no-goal rows: start → now). fitGoalHeads() shrinks the font, then drops "start" if it can't fit.
+    var sTxt = nfmt(st), nTxt = nfmt(g.current);
+    var headFull = noGoal ? sTxt+' → '+nTxt+vTag : sTxt+' → '+nTxt+' → '+nfmt(g.goal)+vTag;
+    var headShort = noGoal ? nTxt+vTag : nTxt+' → '+nfmt(g.goal)+vTag;
+    function nnum(v){ return v==null||!isFinite(v) ? '—' : Number(v).toFixed(dec); }
+    var headComp = noGoal ? nnum(st)+' → '+nnum(g.current)+rowUnit+vTag : nnum(st)+' → '+nnum(g.current)+' → '+nnum(g.goal)+rowUnit+vTag;   // unit once, on the last number
+    var headVal = '<span class="gvf">'+headFull+'</span><span class="gvc" hidden>'+headComp+'</span><span class="gvs" hidden>'+headShort+'</span>';
+    var startNow = '';
     if (noGoal) togoTxt = '';
     var chev = canOpen ? '<span class="gchev" aria-hidden="true">▾</span>' : '';
     var btn = '<button type="button" class="grow '+tone+(noGoal?' nogoal':'')+on+'" data-i="'+i+'" data-key="'+(key||'')+'" '+(canOpen?('aria-expanded="'+(isOpen?'true':'false')+'"'):(key==='kg'?'data-primary="1"':'data-static="1"'))+'>'+
@@ -835,6 +869,7 @@ function renderGoals(){
   }).join('');
   var pk = $('gk-prev');
   if (pk) pk.classList.toggle('hidden', !hasPrev);
+  fitGoalHeads(box);
   var openWrap = box.querySelector('.gchw');
   if (openWrap){
     var og = null;
