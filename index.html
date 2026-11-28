@@ -220,7 +220,7 @@ label{display:block;font-size:12.5px;letter-spacing:.1em;text-transform:uppercas
       <span id="ft">The key stays on this phone.</span>
       <button type="button" id="forget">Forget key</button>
     </div>
-    <p class="ver" id="appver">App v6</p>
+    <p class="ver" id="appver">App v7</p>
   </section>
 </div>
 
@@ -240,11 +240,12 @@ label{display:block;font-size:12.5px;letter-spacing:.1em;text-transform:uppercas
 <script>
 (function(){
 'use strict';
-var APP_VERSION = 'v6';
+var APP_VERSION = 'v7';
 var LS_URL = 'wt_api_url';
 var LS_KEY = 'wt_api_key';
 var LS_RANGE = 'wt_range';
 var GOAL = 85;
+var VISC_LOW = 1, VISC_HIGH = 9;
 var STALE_DAYS = 2;
 var TZ = 'Australia/Perth';
 var state = { data: null, range: localStorage.getItem(LS_RANGE) || '3M', scrub: null, chart: null, measure: 'kg' };
@@ -297,6 +298,7 @@ function measureUnit(key, measureName){
   if (key && /_pct$/.test(key)) return '%';
   if (key==='kg' || (key && /_kg$/.test(key))) return ' kg';
   if (key==='bmr_kcal') return ' kcal';
+  if (key==='visceral_fat') return ' rating';
   var n = normHeader(measureName||'');
   if (/%|percent/.test(n)) return '%';
   if (/\bkg\b|mass/.test(n)) return ' kg';
@@ -676,11 +678,14 @@ function renderGoals(){
   if (!goals.length){ box.innerHTML=''; return; }
   box.innerHTML = goals.map(function(g, i){
     var key = measureKey(g.measure);
+    var isVisc = key==='visceral_fat';
+    if (isVisc && g.goal==null && g.current!=null && g.current>VISC_HIGH) g = Object.assign({}, g, { goal: VISC_HIGH });
     var unit = measureUnit(key, g.measure);
     var dec = measureDecimals(key, unit);
     var start = key ? firstHistoryValue(hist, key) : null;
     var prog = progressToward(start!=null?start:g.current, g.current, g.goal);
-    var healthy = inHealthyRange(g.current, g.healthy_range);
+    // Visceral fat is a Renpho rating (scale 1–59), not a percentage: 1–9 healthy, 10+ high.
+    var healthy = isVisc ? (g.current==null||!isFinite(g.current) ? null : (g.current>=VISC_LOW && g.current<=VISC_HIGH)) : inHealthyRange(g.current, g.healthy_range);
     var tone = healthy===true ? 'ok' : (healthy===false ? 'mid' : '');
     var on = key && state.measure===key ? ' on' : '';
     var canChart = !!(key && firstHistoryValue(hist, key)!=null);
@@ -690,23 +695,24 @@ function renderGoals(){
       var ct = (g.conservative-st)/(g.goal-st);
       if (ct>0 && ct<1) consPos = ct;
     }
-    function nfmt(v){ return v==null||!isFinite(v) ? '—' : Number(v).toFixed(dec)+unit; }
+    var rowUnit = isVisc ? '' : unit;   // visceral: one "(rating)" tag after the numbers
+    function nfmt(v){ return v==null||!isFinite(v) ? '—' : Number(v).toFixed(dec)+rowUnit; }
     var remain = g.to_go;
     if (remain==null && g.current!=null && g.goal!=null) remain = Math.abs(g.current - g.goal);
     var togoTxt = '';
     if (g.current!=null && g.goal!=null && Math.abs(g.current - g.goal)<1e-6) togoTxt = 'At goal';
     else if (remain!=null && isFinite(remain) && Math.abs(remain)<1e-6) togoTxt = 'At goal';
     else if (remain!=null && isFinite(remain)){
-      var amt = Number(Math.abs(remain)).toFixed(dec)+unit;
+      var amt = Number(Math.abs(remain)).toFixed(dec)+rowUnit;
       if (g.goal!=null && g.current!=null && g.goal < g.current) togoTxt = '▼ '+amt+' to lose';
       else if (g.goal!=null && g.current!=null && g.goal > g.current) togoTxt = '▲ '+amt+' to gain';
       else togoTxt = amt+' to go';
     }
     var barW = prog==null ? 0 : Math.round(prog*1000)/10;
     var tick = consPos==null ? '' : '<b style="left:'+(consPos*100).toFixed(1)+'%" title="Conservative goal"></b>';
-    var healthyNote = g.healthy_range ? ('Healthy range '+g.healthy_range) : '';
+    var healthyNote = isVisc ? 'Healthy range 1–9 (scale 1–59; 10+ is high)' : (g.healthy_range ? ('Healthy range '+g.healthy_range) : '');
     return '<button type="button" class="grow '+tone+on+'" data-i="'+i+'" data-key="'+(key||'')+'" '+(canChart?'':'data-static="1"')+'>'+
-      '<div class="gh"><span class="gn">'+esc(g.measure)+'</span><span class="gv '+tone+'">'+nfmt(g.current)+' → '+nfmt(g.goal)+'</span></div>'+
+      '<div class="gh"><span class="gn">'+esc(g.measure)+'</span><span class="gv '+tone+'">'+nfmt(g.current)+' → '+nfmt(g.goal)+(isVisc?' (rating)':'')+'</span></div>'+
       '<div class="gbar" aria-hidden="true"><i style="width:'+barW+'%"></i>'+tick+'</div>'+
       '<div class="gmeta">'+(togoTxt?('<b>'+togoTxt+'</b>'):'')+(g.conservative!=null?((togoTxt?' · ':'')+'cons. '+nfmt(g.conservative)):'')+(healthyNote?('<span class="ghn">'+esc(healthyNote)+'</span>'):'')+'</div>'+
     '</button>';
