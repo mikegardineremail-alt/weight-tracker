@@ -115,7 +115,9 @@ button.impbtn .sp{width:16px;height:16px;border-radius:50%;border:2.5px solid rg
 .gitem{display:flex;flex-direction:column}
 .gitem.open .grow{border-radius:16px 16px 0 0;border-bottom-color:transparent}
 .gpanel{border:1px solid rgba(34,211,238,.4);border-top:0;border-radius:0 0 16px 16px;background:rgba(34,211,238,.05);padding:6px 8px 10px}
-.gpanel .chw{margin:0 -2px}
+.gpanel .chw{margin:0 -2px;touch-action:pan-y}
+.gpanel .chw svg{touch-action:pan-y}
+.gpanel .readout{margin-top:6px;padding-top:6px}
 .gcap{font-size:12.5px;color:#8b93a7;line-height:1.35;margin-top:4px}
 .gchev{display:inline-block;margin-left:6px;color:#8b93a7;font-size:12px;transition:transform .15s ease}
 .gitem.open .gchev{transform:rotate(180deg)}
@@ -259,7 +261,7 @@ label{display:block;font-size:12.5px;letter-spacing:.1em;text-transform:uppercas
       <span id="ft">The key stays on this phone.</span>
       <button type="button" id="forget">Forget key</button>
     </div>
-    <p class="ver" id="appver">App v13</p>
+    <p class="ver" id="appver">App v14</p>
 
     <nav class="tabbar" id="tabbar" aria-label="Sections">
       <div class="tabbar-in">
@@ -292,7 +294,7 @@ label{display:block;font-size:12.5px;letter-spacing:.1em;text-transform:uppercas
 <script>
 (function(){
 'use strict';
-var APP_VERSION = 'v13';
+var APP_VERSION = 'v14';
 var LS_URL = 'wt_api_url';
 var LS_KEY = 'wt_api_key';
 var LS_RANGE = 'wt_range';
@@ -745,12 +747,22 @@ function lastPointWith(hist, key){
   return hist.length ? hist[hist.length-1] : null;
 }
 
+function noGoalFor(g){
+  var key = measureKey(g.measure);
+  var goal = g.goal;
+  if (key==='visceral_fat' && goal==null && g.current!=null && g.current>VISC_HIGH) goal = VISC_HIGH;
+  return goal==null || (g.current!=null && Math.abs(goal-g.current)<1e-6 && /^no\b/i.test(String(g.healthy_range||'')));
+}
 function renderGoals(){
   var box = $('grows'), card = $('goals');
   if (!box || !card) return;
   var data = state.data || {};
   var goals = data.goals || [];
   var hist = data.history || [];
+  // Rows with a goal first (in their existing order); no-goal rows go to the bottom.
+  goals = goals.map(function(g, idx){ return { g:g, idx:idx, ng:noGoalFor(g) ? 1 : 0 }; })
+    .sort(function(a,b){ return (a.ng-b.ng) || (a.idx-b.idx); })
+    .map(function(x){ return x.g; });
   card.classList.toggle('hidden', !goals.length);
   if (!goals.length){ box.innerHTML=''; return; }
   var hasPrev = false;
@@ -789,7 +801,7 @@ function renderGoals(){
       else togoTxt = amt+' to goal';
     }
     // "No goal": none set, or the Sheet's goal just mirrors the current reading on a measure with no range.
-    var noGoal = g.goal==null || (g.current!=null && Math.abs(g.goal-g.current)<1e-6 && /^no\b/i.test(String(g.healthy_range||'')));
+    var noGoal = noGoalFor(g);
     var barW = noGoal ? 100 : (prog==null ? 0 : Math.round(prog*1000)/10);
     var tick = prevPos==null ? '' : '<b style="left:'+(prevPos*100).toFixed(1)+'%" title="Previous goal"></b>';
     var pctTxt = '';
@@ -816,7 +828,8 @@ function renderGoals(){
     if (isOpen){
       var m = { key:key, unit:unit, dec:dec, label:g.measure, goal:g.goal, row:g };
       panel = '<div class="gpanel"><div class="chw gchw" data-key="'+key+'"></div>'+
-        '<div class="gcap">Since your first reading. The dashed line is your goal ('+esc(fmtMeasure(g.goal, m))+').</div></div>';
+        '<div class="readout gro"><div class="rd">—</div><div class="rs">—</div></div>'+
+        '<div class="gcap">Touch and drag across the chart to read each day. The dashed line is your goal ('+esc(fmtMeasure(g.goal, m))+').</div></div>';
     }
     return '<div class="gitem'+(isOpen?' open':'')+'">'+btn+panel+'</div>';
   }).join('');
@@ -831,6 +844,8 @@ function renderGoals(){
       var ou = measureUnit(ukey, og.measure);
       var om = { key:ukey, unit:ou, dec:measureDecimals(ukey, ou), label:og.measure, goal:og.goal, row:og };
       drawChart(hist, og.goal, 'All', null, om, openWrap);
+      var lp = lastPointWith(hist, ukey);
+      if (lp){ inlineMarker(openWrap, lp); inlineReadout(openWrap, lp, true); }
     }
   }
 }
@@ -897,7 +912,7 @@ function drawChart(hist, goal, range, scrubPt, meta, wrapEl){
   var iw = W-padL-padR, ih = H-padT-padB;
   if (!pts.length){
     wrap.innerHTML = '<div style="height:168px;display:grid;place-items:center;color:#737b90;font-size:14px">No readings in this range</div>';
-    if (!wrapEl) state.chart = null;
+    if (!wrapEl) state.chart = null; else wrap._chart = null;
     return;
   }
   var xs = pts.map(function(p,i){
@@ -974,7 +989,83 @@ function drawChart(hist, goal, range, scrubPt, meta, wrapEl){
     dots+xlab+scrubG+
     '</svg>';
 
-  if (!wrapEl) state.chart = { pts:pts, xs:xs, X:X, Y:Y, W:W, padL:padL, padR:padR, hist:hist };
+  var info = { pts:pts, xs:xs, X:X, Y:Y, W:W, H:H, padL:padL, padR:padR, padT:padT, padB:padB, hist:hist, key:key, goal:goal, meta:meta };
+  if (!wrapEl) state.chart = info; else wrap._chart = info;
+}
+
+/* ---- inline (Body tab) chart scrubbing: moves a marker without redrawing the SVG ---- */
+function inlineNearest(wrap, clientX){
+  var g = wrap && wrap._chart;
+  if (!g || !g.xs.length) return null;
+  var r = wrap.getBoundingClientRect();
+  var x = (clientX - r.left) * (g.W / (r.width || g.W));
+  var best=g.xs[0], bd=1e9;
+  for (var i=0;i<g.xs.length;i++){ var d=Math.abs(g.xs[i].x-x); if (d<bd){ bd=d; best=g.xs[i]; } }
+  return best.p;
+}
+function inlineMarker(wrap, p){
+  var g = wrap._chart, svg = wrap.querySelector('svg');
+  if (!g || !svg || !p) return;
+  var old = svg.querySelector('g.xh'); if (old && old.parentNode) old.parentNode.removeChild(old);
+  var v = p[g.key];
+  if (typeof v!=='number' || !isFinite(v)) return;
+  var fx = g.X(p.date), fy = g.Y(v);
+  svg.insertAdjacentHTML('beforeend','<g class="xh">'+
+    '<line x1="'+fx.toFixed(1)+'" x2="'+fx.toFixed(1)+'" y1="'+g.padT+'" y2="'+(g.H-g.padB)+'" stroke="rgba(238,242,255,.35)" stroke-width="1"/>'+
+    '<circle cx="'+fx.toFixed(1)+'" cy="'+fy.toFixed(1)+'" r="5.5" fill="#22d3ee" stroke="#eef2ff" stroke-width="1.5"/></g>');
+}
+function inlineReadout(wrap, p, isLatest){
+  var g = wrap._chart, panel = wrap.closest('.gpanel');
+  if (!g || !panel || !p) return;
+  var m = g.meta, v = p[g.key];
+  var rd1 = panel.querySelector('.rd'), rd2 = panel.querySelector('.rs');
+  if (rd1) rd1.textContent = fmtDay(p.date, true) + '  ·  ' + fmtMeasure(v, m);
+  var gl = g.goal;
+  var bits = [];
+  if (gl!=null && isFinite(gl)){
+    bits.push('Goal ' + fmtMeasure(gl, m));
+    if (typeof v==='number' && isFinite(v)){
+      var diff = Math.abs(v-gl);
+      bits.push(diff<1e-6 ? 'at goal' : (fmtMeasure(diff, m) + (v>gl ? ' above goal' : ' below goal')));
+    }
+  }
+  if (isLatest) bits.push('latest');
+  if (rd2) rd2.textContent = bits.join('  ·  ') || '—';
+}
+function bindInlineScrub(){
+  var box = $('grows');
+  if (!box) return;
+  var st = null;
+  function wrapOf(e){ return e.target && e.target.closest ? e.target.closest('.gchw') : null; }
+  function show(wrap, clientX){
+    var p = inlineNearest(wrap, clientX);
+    if (p){ inlineMarker(wrap, p); inlineReadout(wrap, p, false); }
+  }
+  box.addEventListener('pointerdown', function(e){
+    var w = wrapOf(e); if (!w) return;
+    st = { w:w, x:e.clientX, y:e.clientY, mode:'wait', id:e.pointerId };
+    show(w, e.clientX);     // a tap already shows that point
+  });
+  box.addEventListener('pointermove', function(e){
+    var w = wrapOf(e);
+    if (!st){
+      if (e.pointerType==='mouse' && w) show(w, e.clientX);   // desktop hover
+      return;
+    }
+    var dx = e.clientX-st.x, dy = e.clientY-st.y;
+    if (st.mode==='wait'){
+      if (Math.abs(dx)>6 && Math.abs(dx)>Math.abs(dy)) st.mode='scrub';
+      else if (Math.abs(dy)>10){ st.mode='scroll'; return; }
+      else return;
+    }
+    if (st.mode==='scrub'){
+      if (e.cancelable) e.preventDefault();
+      show(st.w, e.clientX);
+    }
+  });
+  function end(){ st = null; }
+  box.addEventListener('pointerup', end);
+  box.addEventListener('pointercancel', end);
 }
 
 function nearest(clientX){
@@ -1114,6 +1205,7 @@ if ($('tabbar')) $('tabbar').addEventListener('click', function(e){
   if (b) showTab(b.getAttribute('data-tab'));
 });
 bindScrub();
+bindInlineScrub();
 window.addEventListener('resize', function(){ if(state.data) render(); });
 
 if ('serviceWorker' in navigator && (location.protocol==='https:' || location.hostname==='localhost' || location.hostname==='127.0.0.1')){
