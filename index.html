@@ -97,11 +97,21 @@ button.impbtn .sp{width:16px;height:16px;border-radius:50%;border:2.5px solid rg
 .gbar>i{display:block;height:100%;border-radius:8px;background:var(--warm);width:0}
 .grow.ok .gbar>i{background:var(--ok)}
 .grow:not(.ok):not(.mid) .gbar>i{background:#8b93a7}
+.grow.nogoal .gbar>i{background:#8b93a7}
+.gsn{font-size:13px;color:#cfd5e6;margin-top:5px;font-variant-numeric:tabular-nums}
 .gbar>b{position:absolute;top:-3px;width:2px;height:14px;margin-left:-1px;background:#eef2ff;opacity:.75;border-radius:1px}
 .gmeta{font-size:13px;color:#8b93a7;line-height:1.35}
 .gmeta b{color:#cfd5e6;font-weight:600}
 .ghn{display:block;margin-top:1px;white-space:normal}
 .grows{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.gitem{display:flex;flex-direction:column}
+.gitem.open .grow{border-radius:16px 16px 0 0;border-bottom-color:transparent}
+.gpanel{border:1px solid rgba(34,211,238,.4);border-top:0;border-radius:0 0 16px 16px;background:rgba(34,211,238,.05);padding:6px 8px 10px}
+.gpanel .chw{margin:0 -2px}
+.gcap{font-size:12.5px;color:#8b93a7;line-height:1.35;margin-top:4px}
+.gchev{display:inline-block;margin-left:6px;color:#8b93a7;font-size:12px;transition:transform .15s ease}
+.gitem.open .gchev{transform:rotate(180deg)}
+.grow[aria-expanded]{cursor:pointer}
 .gkey{margin-top:12px;padding-top:10px;border-top:1px solid rgba(255,255,255,.06);display:flex;flex-direction:column;gap:6px}
 .gk{display:flex;align-items:flex-start;gap:8px;font-size:12.5px;line-height:1.35;color:#8b93a7}
 .gk b{color:#cfd5e6;font-weight:600}
@@ -218,7 +228,7 @@ label{display:block;font-size:12.5px;letter-spacing:.1em;text-transform:uppercas
       <div class="chd">
         <div>
           <div class="lbl">Body goals</div>
-          <div class="sub">tap a row to chart it</div>
+          <div class="sub">tap a row with a goal to open its chart (weight is the main chart above)</div>
         </div>
       </div>
       <div class="grows" id="grows"></div>
@@ -226,7 +236,7 @@ label{display:block;font-size:12.5px;letter-spacing:.1em;text-transform:uppercas
         <div class="gk"><i class="d ok"></i><span><b>Green</b> = inside the healthy range</span></div>
         <div class="gk"><i class="d mid"></i><span><b>Yellow</b> = outside the healthy range</span></div>
         <div class="gk"><i class="d"></i><span><b>Grey</b> = no healthy range for this measure</span></div>
-        <div class="gk"><i class="d bar"></i><span><b>The bar</b> runs from your first reading (left) to your goal (right end). The fill and the <b>“% there”</b> show how far you’ve come. The colour comes from the healthy range, not the bar.</span></div>
+        <div class="gk"><i class="d bar"></i><span><b>The bar</b> runs from your first reading (left) to your goal (right end). The fill and the <b>“% there”</b> show how far you’ve come. The colour comes from the healthy range, not the bar. If a measure has no goal, the bar is all grey and shows your start and now readings above it.</span></div>
         <div class="gk hidden" id="gk-prev"><i class="d tk"></i><span><b>Line on a bar</b> = your previous goal, before you reset it.</span></div>
       </div>
     </section>
@@ -238,7 +248,7 @@ label{display:block;font-size:12.5px;letter-spacing:.1em;text-transform:uppercas
       <span id="ft">The key stays on this phone.</span>
       <button type="button" id="forget">Forget key</button>
     </div>
-    <p class="ver" id="appver">App v10</p>
+    <p class="ver" id="appver">App v12</p>
   </section>
 </div>
 
@@ -258,7 +268,7 @@ label{display:block;font-size:12.5px;letter-spacing:.1em;text-transform:uppercas
 <script>
 (function(){
 'use strict';
-var APP_VERSION = 'v10';
+var APP_VERSION = 'v12';
 var LS_URL = 'wt_api_url';
 var LS_KEY = 'wt_api_key';
 var LS_RANGE = 'wt_range';
@@ -275,7 +285,7 @@ var HEALTHY = {
 };
 var STALE_DAYS = 2;
 var TZ = 'Australia/Perth';
-var state = { data: null, range: localStorage.getItem(LS_RANGE) || '3M', scrub: null, chart: null, measure: 'kg' };
+var state = { data: null, range: localStorage.getItem(LS_RANGE) || '3M', scrub: null, chart: null, measure: 'kg', open: null };
 
 function $(id){ return document.getElementById(id); }
 function pad(n){ return (n<10?'0':'')+n; }
@@ -731,7 +741,6 @@ function renderGoals(){
     var hi = healthyInfo(key, g.current, g.healthy_range);
     var healthy = hi.ok;
     var tone = healthy===true ? 'ok' : (healthy===false ? 'mid' : '');
-    var on = key && state.measure===key ? ' on' : '';
     var canChart = !!(key && firstHistoryValue(hist, key)!=null);
     var st = start!=null ? start : g.current;
     // Optional "previous goal" (set when a goal is reset later): a line on the bar where the earlier goal sat.
@@ -754,23 +763,51 @@ function renderGoals(){
       else if (g.goal!=null && g.current!=null && g.goal > g.current) togoTxt = '▲ '+amt+' to goal';
       else togoTxt = amt+' to goal';
     }
-    var barW = prog==null ? 0 : Math.round(prog*1000)/10;
+    // "No goal": none set, or the Sheet's goal just mirrors the current reading on a measure with no range.
+    var noGoal = g.goal==null || (g.current!=null && Math.abs(g.goal-g.current)<1e-6 && /^no\b/i.test(String(g.healthy_range||'')));
+    var barW = noGoal ? 100 : (prog==null ? 0 : Math.round(prog*1000)/10);
     var tick = prevPos==null ? '' : '<b style="left:'+(prevPos*100).toFixed(1)+'%" title="Previous goal"></b>';
     var pctTxt = '';
-    if (prog!=null && g.goal!=null){
+    if (!noGoal && prog!=null && g.goal!=null){
       var pc = Math.round(prog*100);
       if (prog<1 && pc>=100) pc = 99;
       pctTxt = '<span class="gpct">'+pc+'% there</span>';
     }
     var healthyNote = hi.note;
-    return '<button type="button" class="grow '+tone+on+'" data-i="'+i+'" data-key="'+(key||'')+'" '+(canChart?'':'data-static="1"')+'>'+
-      '<div class="gh"><span class="gn">'+esc(g.measure)+'</span><span class="gv '+tone+'">'+nfmt(g.current)+' → '+nfmt(g.goal)+(isVisc?' (rating)':'')+'</span></div>'+
+    var canOpen = !noGoal && canChart && key!=='kg';   // weight is the main chart at the top
+    var isOpen = canOpen && state.open===key;
+    var on = isOpen ? ' on' : '';
+    var vTag = isVisc ? ' (rating)' : '';
+    var headVal = noGoal ? nfmt(g.current)+vTag : nfmt(g.current)+' → '+nfmt(g.goal)+vTag;
+    var startNow = noGoal ? '<div class="gsn">Start '+nfmt(start!=null?start:g.current)+vTag+' → Now '+nfmt(g.current)+vTag+'</div>' : '';
+    if (noGoal) togoTxt = '';
+    var chev = canOpen ? '<span class="gchev" aria-hidden="true">▾</span>' : '';
+    var btn = '<button type="button" class="grow '+tone+(noGoal?' nogoal':'')+on+'" data-i="'+i+'" data-key="'+(key||'')+'" '+(canOpen?('aria-expanded="'+(isOpen?'true':'false')+'"'):(key==='kg'?'data-primary="1"':'data-static="1"'))+'>'+
+      '<div class="gh"><span class="gn">'+esc(g.measure)+chev+'</span><span class="gv '+tone+'">'+headVal+'</span></div>'+startNow+
       '<div class="gbarw"><div class="gbar" aria-hidden="true"><i style="width:'+barW+'%"></i>'+tick+'</div>'+pctTxt+'</div>'+
       '<div class="gmeta">'+(togoTxt?('<b>'+togoTxt+'</b>'):'')+(healthyNote?('<span class="ghn">'+esc(healthyNote)+'</span>'):'')+'</div>'+
     '</button>';
+    var panel = '';
+    if (isOpen){
+      var m = { key:key, unit:unit, dec:dec, label:g.measure, goal:g.goal, row:g };
+      panel = '<div class="gpanel"><div class="chw gchw" data-key="'+key+'"></div>'+
+        '<div class="gcap">Since your first reading. The dashed line is your goal ('+esc(fmtMeasure(g.goal, m))+').</div></div>';
+    }
+    return '<div class="gitem'+(isOpen?' open':'')+'">'+btn+panel+'</div>';
   }).join('');
   var pk = $('gk-prev');
   if (pk) pk.classList.toggle('hidden', !hasPrev);
+  var openWrap = box.querySelector('.gchw');
+  if (openWrap){
+    var og = null;
+    for (var q=0;q<goals.length;q++){ if (measureKey(goals[q].measure)===state.open){ og = goals[q]; break; } }
+    if (og){
+      var ukey = state.open;
+      var ou = measureUnit(ukey, og.measure);
+      var om = { key:ukey, unit:ou, dec:measureDecimals(ukey, ou), label:og.measure, goal:og.goal, row:og };
+      drawChart(hist, og.goal, 'All', null, om, openWrap);
+    }
+  }
 }
 
 function selectMeasure(key){
@@ -804,8 +841,8 @@ function niceTicks(min, max, n){
   return ticks;
 }
 
-function drawChart(hist, goal, range, scrubPt, meta){
-  var wrap = $('chw');
+function drawChart(hist, goal, range, scrubPt, meta, wrapEl){
+  var wrap = wrapEl || $('chw');
   meta = meta || measureMeta();
   var key = meta.key || 'kg';
   var pts = filterRange(hist, range).filter(function(p){ return typeof p[key]==='number' && isFinite(p[key]); });
@@ -816,7 +853,7 @@ function drawChart(hist, goal, range, scrubPt, meta){
   var iw = W-padL-padR, ih = H-padT-padB;
   if (!pts.length){
     wrap.innerHTML = '<div style="height:168px;display:grid;place-items:center;color:#737b90;font-size:14px">No readings in this range</div>';
-    state.chart = null;
+    if (!wrapEl) state.chart = null;
     return;
   }
   var xs = pts.map(function(p,i){
@@ -893,7 +930,7 @@ function drawChart(hist, goal, range, scrubPt, meta){
     dots+xlab+scrubG+
     '</svg>';
 
-  state.chart = { pts:pts, xs:xs, X:X, Y:Y, W:W, padL:padL, padR:padR, hist:hist };
+  if (!wrapEl) state.chart = { pts:pts, xs:xs, X:X, Y:Y, W:W, padL:padL, padR:padR, hist:hist };
 }
 
 function nearest(clientX){
@@ -1020,11 +1057,12 @@ $('range').addEventListener('click', function(e){
 if ($('chweight')) $('chweight').addEventListener('click', function(){ selectMeasure('kg'); });
 if ($('grows')) $('grows').addEventListener('click', function(e){
   var b=e.target.closest('button.grow');
-  if(!b) return;
+  if(!b || b.hasAttribute('data-static')) return;   // rows with no goal don't expand
+  if (b.hasAttribute('data-primary')){ var tr=$('trend'); if (tr) tr.scrollIntoView({block:'start', behavior:'smooth'}); return; }   // weight: the main chart
   var key=b.getAttribute('data-key');
   if (!key) return;
-  if (state.measure===key) selectMeasure('kg');
-  else selectMeasure(key);
+  state.open = (state.open===key) ? null : key;
+  renderGoals();
 });
 
 bindScrub();
