@@ -135,6 +135,10 @@ button.impbtn .sp{width:16px;height:16px;border-radius:50%;border:2.5px solid rg
 .tab svg{width:22px;height:22px}
 .tab.sel{color:#a5f3fc;background:rgba(34,211,238,.13)}
 .tab:active{transform:scale(.97)}
+.tab .ticon{position:relative;display:block;width:22px;height:22px}
+.tab .ticon svg{display:block;width:22px;height:22px}
+.tab .ndot{position:absolute;top:-2px;right:-3px;width:8px;height:8px;border-radius:50%;background:#fb7185;box-shadow:0 0 0 2px #07090f;pointer-events:none}
+.tab .ndot[hidden]{display:none}
 .gitem{display:flex;flex-direction:column}
 .gitem.open .grow{border-radius:16px 16px 0 0;border-bottom-color:transparent}
 .gpanel{border:1px solid rgba(34,211,238,.4);border-top:0;border-radius:0 0 16px 16px;background:rgba(34,211,238,.05);padding:6px 8px 10px}
@@ -296,7 +300,7 @@ label{display:block;font-size:12.5px;letter-spacing:.1em;text-transform:uppercas
       <span id="ft">The key stays on this phone.</span>
       <button type="button" id="forget">Forget key</button>
     </div>
-    <p class="ver" id="appver">App v16</p>
+    <p class="ver" id="appver">App v17</p>
 
     <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
     <nav class="tabbar" id="tabbar" aria-label="Sections">
@@ -310,7 +314,10 @@ label{display:block;font-size:12.5px;letter-spacing:.1em;text-transform:uppercas
           <span>Body</span>
         </button>
         <button type="button" class="tab" id="tabbtn-badges" data-tab="badges">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="9" r="5.5"/><path d="M8.7 13.6L7 21l5-2.6 5 2.6-1.7-7.4"/></svg>
+          <span class="ticon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="9" r="5.5"/><path d="M8.7 13.6L7 21l5-2.6 5 2.6-1.7-7.4"/></svg>
+            <i class="ndot" id="badgedot" hidden></i>
+          </span>
           <span>Badges</span>
         </button>
       </div>
@@ -334,12 +341,13 @@ label{display:block;font-size:12.5px;letter-spacing:.1em;text-transform:uppercas
 <script>
 (function(){
 'use strict';
-var APP_VERSION = 'v16';
+var APP_VERSION = 'v17';
 var LS_URL = 'wt_api_url';
 var LS_KEY = 'wt_api_key';
 var LS_RANGE = 'wt_range';
 var LS_TAB = 'wt_tab';
 var LS_BSEEN = 'wt_badges_seen';
+var LS_BTOAST = 'wt_badges_toast';
 var GOAL = 85;
 var VISC_LOW = 1, VISC_HIGH = 9;
 // Built-in healthy ranges (adult man, 40s–50s, normal build). Used in preference to the Sheet's text.
@@ -751,7 +759,8 @@ function render(){
   var pEl = $('pace');
   if (pace==null){ pEl.textContent='—'; pEl.className='tv'; }
   else {
-    pEl.textContent = fmtSigned(pace, 2, ' kg/wk');
+    var parr = pace<0 ? '▼ ' : pace>0 ? '▲ ' : '';
+    pEl.textContent = parr + Math.abs(pace).toFixed(2) + ' kg/wk';
     pEl.className = 'tv ' + (pace<0?'down':pace>0?'up':'');
   }
 
@@ -832,18 +841,21 @@ function computeBadges(data){
   var seq = 0;
   function add(b){ b.seq = seq++; earned.push(b); }
 
-  // 1) every 1 kg down from the first weigh-in
+  // 1) every 1 kg down from the first weigh-in, counted on the 7-day average
+  var avgs = ks.map(function(p){ return { date:p.date, avg:avg7(hist, p.date, 'kg') }; }).filter(function(p){ return p.avg!=null; });
+  var latestAvg = avgs.length ? avgs[avgs.length-1].avg : latest;
   var maxN = Math.max(1, Math.floor(start - goal + 1e-9));
   var nextKg = null;
   for (var n=1; n<=maxN; n++){
     var target = start - n, hit = null;
-    for (var i=0;i<ks.length;i++){ if (ks[i].kg <= target + 1e-9){ hit = ks[i]; break; } }
-    if (hit) add({ id:'kg'+n, cat:'kg', big:n%5===0, glyph:'−'+n, gl2:'kg', title:n+' kg down', sub:'Reached '+hit.kg.toFixed(2)+' kg', date:hit.date });
+    for (var i=0;i<avgs.length;i++){ if (avgs[i].avg <= target + 1e-9){ hit = avgs[i]; break; } }
+    if (hit) add({ id:'kg'+n, cat:'kg', big:n%5===0, glyph:'−'+n, gl2:'kg', title:n+' kg down', sub:'7-day average reached '+hit.avg.toFixed(2)+' kg', date:hit.date });
     else if (!nextKg) nextKg = { n:n, target:target };
   }
   if (nextKg){
-    var togo = Math.max(0.1, latest - nextKg.target);
-    next.push({ id:'kg'+nextKg.n, cat:'kg', glyph:'−'+nextKg.n, gl2:'kg', title:nextKg.n+' kg down', sub:togo.toFixed(1)+' kg to go', frac:clamp01((start-latest)-(nextKg.n-1)) });
+    var togo = Math.max(0, latestAvg - nextKg.target);
+    if (togo<0.1 && togo>0) togo = 0.1;
+    next.push({ id:'kg'+nextKg.n, cat:'kg', glyph:'−'+nextKg.n, gl2:'kg', title:nextKg.n+' kg down', sub:togo.toFixed(1)+' kg to go', frac:clamp01((start-latestAvg)-(nextKg.n-1)) });
   }
 
   // 2) weigh-in streaks (consecutive days) and 3) weigh-in counts
@@ -943,20 +955,57 @@ function showToast(msg, sub){
   clearTimeout(toastTimer);
   toastTimer = setTimeout(function(){ t.hidden = true; }, 6000);
 }
-function checkBadgeToast(){
+function readIds(key){
+  try{ var v = JSON.parse(localStorage.getItem(key) || 'null'); return Array.isArray(v) ? v : null; }catch(e){ return null; }
+}
+function writeIds(key, ids){ try{ localStorage.setItem(key, JSON.stringify(ids)); }catch(e){} }
+function migrateBadgeIds(){
+  // v16 wrote toasted ids to LS_BSEEN. Copy those into LS_BTOAST so we don't re-toast, and keep them as seen so the red dot only appears for badges earned after this update.
+  if (readIds(LS_BTOAST)==null){
+    var old = readIds(LS_BSEEN);
+    if (old) writeIds(LS_BTOAST, old);
+  }
+}
+function earnedBadgeIds(){
+  if (!state.data) return [];
+  return computeBadges(state.data).earned.map(function(b){ return b.id; });
+}
+function markBadgesSeen(){
   if (!state.data || state.data.example) return;
+  writeIds(LS_BSEEN, earnedBadgeIds());
+  updateBadgeDot();
+}
+function updateBadgeDot(){
+  var el = $('badgedot');
+  if (!el) return;
+  var unseen = false;
+  if (state.data && !state.data.example){
+    var seen = readIds(LS_BSEEN) || [];
+    unseen = earnedBadgeIds().some(function(id){ return seen.indexOf(id)<0; });
+  }
+  if (unseen){ el.removeAttribute('hidden'); el.setAttribute('aria-label','New badges'); }
+  else { el.setAttribute('hidden',''); el.removeAttribute('aria-label'); }
+}
+function checkBadgeToast(){
+  if (!state.data || state.data.example){ updateBadgeDot(); return; }
+  migrateBadgeIds();
   var r = computeBadges(state.data);
   var ids = r.earned.map(function(b){ return b.id; });
-  var seen = null;
-  try{ seen = JSON.parse(localStorage.getItem(LS_BSEEN) || 'null'); }catch(e){}
-  if (!Array.isArray(seen)){
+  if (state.tab==='badges'){
+    writeIds(LS_BTOAST, ids);
+    markBadgesSeen();
+    return;
+  }
+  var toasted = readIds(LS_BTOAST);
+  if (!Array.isArray(toasted)){
     if (ids.length) showToast('You’ve earned '+plural(ids.length,'badge')+' so far', 'Tap the Badges tab to see them');
   } else {
-    var fresh = r.earned.filter(function(b){ return seen.indexOf(b.id)<0; });
+    var fresh = r.earned.filter(function(b){ return toasted.indexOf(b.id)<0; });
     if (fresh.length===1) showToast('New badge: '+fresh[0].title, fmtDay(fresh[0].date, true));
     else if (fresh.length>1) showToast(fresh.length+' new badges!', fresh.slice(0,3).map(function(b){ return b.title; }).join(' · '));
   }
-  try{ localStorage.setItem(LS_BSEEN, JSON.stringify(ids)); }catch(e){}
+  writeIds(LS_BTOAST, ids);
+  updateBadgeDot();
 }
 
 function noGoalFor(g){
@@ -1084,7 +1133,9 @@ function showTab(name, keepScroll){
     if (on) b.setAttribute('aria-current','page'); else b.removeAttribute('aria-current');
   });
   if (state.data){
-    if (name==='body') renderGoals(); else if (name==='badges') renderBadges(); else redrawChart(state.scrub);   // redraw now that the panel has a width
+    if (name==='body') renderGoals();
+    else if (name==='badges'){ renderBadges(); markBadgesSeen(); }
+    else redrawChart(state.scrub);   // redraw now that the panel has a width
   }
   if (!keepScroll) window.scrollTo(0,0);
 }
