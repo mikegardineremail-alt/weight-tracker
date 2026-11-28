@@ -107,6 +107,27 @@ button.impbtn .sp{width:16px;height:16px;border-radius:50%;border:2.5px solid rg
 .ghn{display:block;margin-top:1px;white-space:normal}
 .grows{display:flex;flex-direction:column;gap:8px;margin-top:10px}
 .tabpanel{display:block}
+.bsec{margin:14px 0 8px;font-size:12.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--mut)}
+.bsec:first-child{margin-top:4px}
+.brow{display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:16px;background:rgba(255,255,255,.035);border:1px solid var(--line);margin-bottom:8px}
+.brow .bm{--bc:var(--warm);flex:none;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;color:#0b0e17;background:radial-gradient(circle at 35% 30%,#fff8 0,transparent 45%),var(--bc);box-shadow:0 0 0 3px rgba(255,255,255,.06),0 4px 14px -4px var(--bc);font-weight:800;font-size:15px;letter-spacing:-.02em;line-height:1}
+.brow .bm small{display:block;font-size:9px;font-weight:700;letter-spacing:.04em;margin-top:1px}
+.brow .bm svg{width:24px;height:24px}
+.brow .bt{flex:1;min-width:0}
+.brow .bn{font-size:15.5px;font-weight:650;letter-spacing:-.01em}
+.brow .bs{font-size:13px;color:var(--mut);margin-top:2px;font-variant-numeric:tabular-nums}
+.brow .bd{flex:none;font-size:12.5px;color:#cfd5e6;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.brow.star .bm{box-shadow:0 0 0 3px rgba(251,191,36,.35),0 6px 18px -4px var(--bc)}
+.brow.todo{background:rgba(255,255,255,.02);border-style:dashed}
+.brow.todo .bm{background:rgba(255,255,255,.07);color:#6b7388;box-shadow:none}
+.brow.todo .bn{color:#aab2c5}
+.bprog{height:5px;border-radius:99px;background:rgba(255,255,255,.07);margin-top:7px;overflow:hidden}
+.bprog>i{display:block;height:100%;border-radius:99px;background:#7a8296}
+.bempty{color:#737b90;font-size:14px;padding:6px 2px 10px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(92px + var(--sab));z-index:40;max-width:min(92vw,420px);padding:11px 16px;border-radius:16px;background:rgba(22,27,40,.96);border:1px solid rgba(251,191,36,.45);box-shadow:0 10px 30px -8px rgba(0,0,0,.7),0 0 24px -6px rgba(251,191,36,.35);color:#fff;font-size:14.5px;font-weight:600;text-align:center;animation:toastin .35s ease}
+.toast[hidden]{display:none}
+.toast small{display:block;color:var(--mut);font-weight:500;font-size:12.5px;margin-top:2px}
+@keyframes toastin{from{opacity:0;transform:translate(-50%,12px)}to{opacity:1;transform:translate(-50%,0)}}
 #app{padding-bottom:calc(76px + var(--sab))}
 .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:20;padding:8px calc(12px + var(--sar)) calc(8px + var(--sab)) calc(12px + var(--sal));background:rgba(7,9,15,.82);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-top:1px solid var(--line)}
 .tabbar-in{max-width:520px;margin:0 auto;display:flex;gap:8px}
@@ -259,12 +280,25 @@ label{display:block;font-size:12.5px;letter-spacing:.1em;text-transform:uppercas
     </section>
     </div>
 
+    <div class="tabpanel hidden" id="tab-badges">
+    <section class="card" id="badgescard">
+      <div class="chd">
+        <div>
+          <div class="lbl">Badges</div>
+          <div class="sub" id="badgesub">—</div>
+        </div>
+      </div>
+      <div id="badgesbody"></div>
+    </section>
+    </div>
+
     <div class="foot">
       <span id="ft">The key stays on this phone.</span>
       <button type="button" id="forget">Forget key</button>
     </div>
-    <p class="ver" id="appver">App v15</p>
+    <p class="ver" id="appver">App v16</p>
 
+    <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
     <nav class="tabbar" id="tabbar" aria-label="Sections">
       <div class="tabbar-in">
         <button type="button" class="tab sel" id="tabbtn-summary" data-tab="summary" aria-current="page">
@@ -274,6 +308,10 @@ label{display:block;font-size:12.5px;letter-spacing:.1em;text-transform:uppercas
         <button type="button" class="tab" id="tabbtn-body" data-tab="body">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="5" r="2.5"/><path d="M12 8v6M8 21l4-7 4 7M6 11h12"/></svg>
           <span>Body</span>
+        </button>
+        <button type="button" class="tab" id="tabbtn-badges" data-tab="badges">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="9" r="5.5"/><path d="M8.7 13.6L7 21l5-2.6 5 2.6-1.7-7.4"/></svg>
+          <span>Badges</span>
         </button>
       </div>
     </nav>
@@ -296,11 +334,12 @@ label{display:block;font-size:12.5px;letter-spacing:.1em;text-transform:uppercas
 <script>
 (function(){
 'use strict';
-var APP_VERSION = 'v15';
+var APP_VERSION = 'v16';
 var LS_URL = 'wt_api_url';
 var LS_KEY = 'wt_api_key';
 var LS_RANGE = 'wt_range';
 var LS_TAB = 'wt_tab';
+var LS_BSEEN = 'wt_badges_seen';
 var GOAL = 85;
 var VISC_LOW = 1, VISC_HIGH = 9;
 // Built-in healthy ranges (adult man, 40s–50s, normal build). Used in preference to the Sheet's text.
@@ -738,6 +777,8 @@ function render(){
   redrawChart(state.scrub);
   updateReadout(hist, state.scrub || lastPointWith(hist, meta.key), !state.scrub);
   renderGoals();
+  renderBadges();
+  checkBadgeToast();
   $('ft').textContent = data.example ? 'EXAMPLE DATA' : 'Key stays on this phone.';
 }
 
@@ -775,6 +816,149 @@ function fitGoalHeads(box){
     tryForm(vs, [14.5, 13.5]);
   });
 }
+/* ---------- Badges (computed from history, client-side) ---------- */
+var STREAK_STEPS = [3, 7, 14, 30];
+var COUNT_STEPS  = [1, 5, 10, 25, 50, 100];
+var HEALTHY_NAMES = { bmi:'BMI', body_fat_pct:'Body fat', body_water_pct:'Body water', subcutaneous_fat_pct:'Subcutaneous fat', visceral_fat:'Visceral fat' };
+function clamp01(x){ return Math.max(0, Math.min(1, x)); }
+function plural(n, w){ return n+' '+w+(n===1?'':'s'); }
+function computeBadges(data){
+  var hist = (data && data.history) || [];
+  var ks = hist.filter(function(p){ return typeof p.kg==='number' && isFinite(p.kg); });
+  var earned = [], next = [];
+  if (!ks.length) return { earned:earned, next:next };
+  var goal = data.goal_kg!=null ? data.goal_kg : GOAL;
+  var start = ks[0].kg, latest = ks[ks.length-1].kg, today = perthToday();
+  var seq = 0;
+  function add(b){ b.seq = seq++; earned.push(b); }
+
+  // 1) every 1 kg down from the first weigh-in
+  var maxN = Math.max(1, Math.floor(start - goal + 1e-9));
+  var nextKg = null;
+  for (var n=1; n<=maxN; n++){
+    var target = start - n, hit = null;
+    for (var i=0;i<ks.length;i++){ if (ks[i].kg <= target + 1e-9){ hit = ks[i]; break; } }
+    if (hit) add({ id:'kg'+n, cat:'kg', big:n%5===0, glyph:'−'+n, gl2:'kg', title:n+' kg down', sub:'Reached '+hit.kg.toFixed(2)+' kg', date:hit.date });
+    else if (!nextKg) nextKg = { n:n, target:target };
+  }
+  if (nextKg){
+    var togo = Math.max(0.1, latest - nextKg.target);
+    next.push({ id:'kg'+nextKg.n, cat:'kg', glyph:'−'+nextKg.n, gl2:'kg', title:nextKg.n+' kg down', sub:togo.toFixed(1)+' kg to go', frac:clamp01((start-latest)-(nextKg.n-1)) });
+  }
+
+  // 2) weigh-in streaks (consecutive days) and 3) weigh-in counts
+  var seen = {}, dates = [];
+  ks.forEach(function(p){ if (!seen[p.date]){ seen[p.date]=1; dates.push(p.date); } });
+  var run = 0, best = 0, reached = {};
+  for (var d=0; d<dates.length; d++){
+    run = (d>0 && daysBetween(dates[d-1], dates[d])===1) ? run+1 : 1;
+    if (run>best) best = run;
+    if (STREAK_STEPS.indexOf(run)>=0 && !reached[run]) reached[run] = dates[d];
+  }
+  var cur = daysBetween(dates[dates.length-1], today) <= 1 ? run : 0;
+  var nextStreak = null;
+  STREAK_STEPS.forEach(function(N){
+    if (reached[N]) add({ id:'streak'+N, cat:'streak', glyph:N+'d', gl2:'streak', title:N+'-day streak', sub:'Weighed in '+N+' days running', date:reached[N] });
+    else if (!nextStreak) nextStreak = N;
+  });
+  if (nextStreak) next.push({ id:'streak'+nextStreak, cat:'streak', glyph:nextStreak+'d', gl2:'streak', title:nextStreak+'-day streak',
+    sub:plural(nextStreak-cur,'more day')+' to go'+(best>0?' · best '+best:''), frac:clamp01(cur/nextStreak) });
+  var nextCount = null;
+  COUNT_STEPS.forEach(function(N){
+    if (dates.length>=N) add({ id:'count'+N, cat:'count', glyph:'#'+N, gl2:'', title:N===1?'First weigh-in':N+' weigh-ins', sub:N===1?'Started at '+ks[0].kg.toFixed(2)+' kg':'Logged '+N+' weigh-ins', date:dates[N-1] });
+    else if (!nextCount) nextCount = N;
+  });
+  if (nextCount) next.push({ id:'count'+nextCount, cat:'count', glyph:'#'+nextCount, gl2:'', title:nextCount+' weigh-ins', sub:(nextCount-dates.length)+' to go', frac:clamp01(dates.length/nextCount) });
+
+  // 4) body measures entering their healthy range (only if an earlier reading was outside it)
+  var cand = [];
+  Object.keys(HEALTHY).forEach(function(key){
+    var b = HEALTHY[key];
+    var ser = hist.filter(function(p){ return typeof p[key]==='number' && isFinite(p[key]); });
+    if (!ser.length) return;
+    var sawOut = false, hit = null;
+    for (var i=0;i<ser.length;i++){
+      var v = ser[i][key], inr = v>=b.lo && v<=b.hi;
+      if (!inr) sawOut = true; else if (sawOut){ hit = ser[i]; break; }
+    }
+    var dec = key==='visceral_fat' ? 0 : 1, unit = /_pct$/.test(key) ? '%' : '';
+    if (hit) add({ id:'hr-'+key, cat:'health', glyph:'', gl2:'', title:HEALTHY_NAMES[key]+' in healthy range', sub:'Now '+Number(hit[key]).toFixed(dec)+unit+' (healthy '+b.lo+'–'+b.hi+unit+')', date:hit.date });
+    else {
+      var lv = ser[ser.length-1][key], fv = ser[0][key];
+      if (lv > b.hi || lv < b.lo){
+        var bound = lv > b.hi ? b.hi : b.lo, gap = Math.abs(lv-bound), d0 = Math.max(1e-9, Math.abs(fv-bound));
+        cand.push({ rel:gap/Math.abs(bound), b:{ id:'hr-'+key, cat:'health', glyph:'', gl2:'', title:HEALTHY_NAMES[key]+' in healthy range',
+          sub:Number(gap).toFixed(dec)+unit+' to go (to '+bound+unit+')', frac:clamp01(1-gap/d0) } });
+      }
+    }
+  });
+  cand.sort(function(a,b){ return a.rel-b.rel; });
+  if (cand.length) next.push(cand[0].b);
+
+  // 5) goal reached
+  var gh = null;
+  for (var g=0; g<ks.length; g++){ if (ks[g].kg <= goal + 1e-9){ gh = ks[g]; break; } }
+  if (gh) add({ id:'goal', cat:'goal', big:true, glyph:'', gl2:'', title:'Goal reached', sub:fmtKg(goal,0)+' kg', date:gh.date });
+  else next.push({ id:'goal', cat:'goal', glyph:'', gl2:'', title:'Goal: '+fmtKg(goal,0)+' kg', sub:(latest-goal).toFixed(1)+' kg to go', frac:clamp01((start-latest)/Math.max(0.1,start-goal)) });
+
+  earned.sort(function(a,b){ return a.date<b.date ? 1 : a.date>b.date ? -1 : b.seq-a.seq; });   // newest first
+  return { earned:earned, next:next };
+}
+var BADGE_COL = { kg:'#fbbf24', streak:'#fb923c', count:'#22d3ee', health:'#34d399', goal:'#a78bfa' };
+var BADGE_ICON = {
+  health:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+  goal:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="0.8"/></svg>'
+};
+function badgeMedal(b){
+  var inner = b.glyph ? (b.glyph+(b.gl2?'<small>'+b.gl2+'</small>':'')) : BADGE_ICON[b.cat] || '';
+  var wrap = b.glyph ? '<span style="text-align:center">'+inner+'</span>' : inner;
+  return '<div class="bm" style="--bc:'+BADGE_COL[b.cat]+'">'+wrap+'</div>';
+}
+function renderBadges(){
+  var box = $('badgesbody'), sub = $('badgesub');
+  if (!box || !state.data) return;
+  var r = computeBadges(state.data);
+  if (sub) sub.textContent = r.earned.length ? (r.earned.length+' earned · newest first') : 'No badges yet';
+  var h = '';
+  if (r.next.length){
+    h += '<div class="bsec">Up next</div>';
+    h += r.next.map(function(b){
+      return '<div class="brow todo">'+badgeMedal(b)+'<div class="bt"><div class="bn">'+esc(b.title)+'</div><div class="bs">'+esc(b.sub)+'</div>'+
+        '<div class="bprog"><i style="width:'+Math.round(b.frac*100)+'%"></i></div></div></div>';
+    }).join('');
+  }
+  h += '<div class="bsec">Earned</div>';
+  if (!r.earned.length) h += '<div class="bempty">Your first badge is close — keep weighing in.</div>';
+  else h += r.earned.map(function(b){
+    return '<div class="brow'+(b.big?' star':'')+'">'+badgeMedal(b)+'<div class="bt"><div class="bn">'+esc(b.title)+'</div><div class="bs">'+esc(b.sub)+'</div></div>'+
+      '<div class="bd">'+esc(fmtDay(b.date, true))+'</div></div>';
+  }).join('');
+  box.innerHTML = h;
+}
+var toastTimer = null;
+function showToast(msg, sub){
+  var t = $('toast'); if (!t) return;
+  t.innerHTML = esc(msg) + (sub ? '<small>'+esc(sub)+'</small>' : '');
+  t.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ t.hidden = true; }, 6000);
+}
+function checkBadgeToast(){
+  if (!state.data || state.data.example) return;
+  var r = computeBadges(state.data);
+  var ids = r.earned.map(function(b){ return b.id; });
+  var seen = null;
+  try{ seen = JSON.parse(localStorage.getItem(LS_BSEEN) || 'null'); }catch(e){}
+  if (!Array.isArray(seen)){
+    if (ids.length) showToast('You’ve earned '+plural(ids.length,'badge')+' so far', 'Tap the Badges tab to see them');
+  } else {
+    var fresh = r.earned.filter(function(b){ return seen.indexOf(b.id)<0; });
+    if (fresh.length===1) showToast('New badge: '+fresh[0].title, fmtDay(fresh[0].date, true));
+    else if (fresh.length>1) showToast(fresh.length+' new badges!', fresh.slice(0,3).map(function(b){ return b.title; }).join(' · '));
+  }
+  try{ localStorage.setItem(LS_BSEEN, JSON.stringify(ids)); }catch(e){}
+}
+
 function noGoalFor(g){
   var key = measureKey(g.measure);
   var goal = g.goal;
@@ -886,20 +1070,21 @@ function renderGoals(){
 }
 
 function showTab(name, keepScroll){
-  if (name!=='body') name = 'summary';
+  if (name!=='body' && name!=='badges') name = 'summary';
   state.tab = name;
   try{ localStorage.setItem(LS_TAB, name); }catch(e){}
-  var sm=$('tab-summary'), bd=$('tab-body');
+  var sm=$('tab-summary'), bd=$('tab-body'), bg=$('tab-badges');
   if (sm) sm.classList.toggle('hidden', name!=='summary');
   if (bd) bd.classList.toggle('hidden', name!=='body');
-  ['summary','body'].forEach(function(t){
+  if (bg) bg.classList.toggle('hidden', name!=='badges');
+  ['summary','body','badges'].forEach(function(t){
     var b=$('tabbtn-'+t); if(!b) return;
     var on = t===name;
     b.classList.toggle('sel', on);
     if (on) b.setAttribute('aria-current','page'); else b.removeAttribute('aria-current');
   });
   if (state.data){
-    if (name==='body') renderGoals(); else redrawChart(state.scrub);   // redraw now that the panel has a width
+    if (name==='body') renderGoals(); else if (name==='badges') renderBadges(); else redrawChart(state.scrub);   // redraw now that the panel has a width
   }
   if (!keepScroll) window.scrollTo(0,0);
 }
@@ -1235,6 +1420,9 @@ if ($('grows')) $('grows').addEventListener('click', function(e){
   renderGoals();
 });
 
+document.addEventListener('click', function(e){
+  if (e.target.closest('#toast')){ $('toast').hidden = true; showTab('badges'); }
+});
 if ($('tabbar')) $('tabbar').addEventListener('click', function(e){
   var b=e.target.closest('button[data-tab]');
   if (b) showTab(b.getAttribute('data-tab'));
@@ -1259,7 +1447,7 @@ if ('serviceWorker' in navigator && (location.protocol==='https:' || location.ho
 }
 
 $('appver').textContent = 'App ' + APP_VERSION;
-showTab(localStorage.getItem(LS_TAB)==='body' ? 'body' : 'summary', true);
+showTab(localStorage.getItem(LS_TAB)==='body' ? 'body' : localStorage.getItem(LS_TAB)==='badges' ? 'badges' : 'summary', true);
 if (getCreds()) load();
 else showSetup();
 })();
