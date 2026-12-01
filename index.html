@@ -156,6 +156,32 @@ button.impbtn .sp{width:16px;height:16px;border-radius:50%;border:2.5px solid rg
 .esplits .elegend .f{background:color-mix(in srgb,var(--ok) 60%,transparent)}
 .esplits .elegend .s{background:color-mix(in srgb,var(--warm) 55%,transparent)}
 .esplits .enone{font-size:14px;color:#737b90;line-height:1.45;padding:4px 0 2px}
+/* v23 heart rate + power */
+:root{--z1:#64748b;--z2:#22d3ee;--z3:#34d399;--z4:#fbbf24;--z5:#fb7185}
+.erun .estats{gap:20px}
+.erun .estat .ev small{font-size:12.5px;font-weight:500;color:var(--mut);margin-left:2px}
+.erun .estat .ev.hr{color:#fecdd3}
+.erun .estat .ev.hr .h{color:var(--hot);font-size:14px;margin-right:4px}
+.erun .zstrip{display:flex;height:4px;border-radius:99px;overflow:hidden;gap:2px;margin-top:4px}
+.erun .zstrip i{display:block;height:100%;opacity:.85}
+.esplits td.hr .d{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px;vertical-align:1px}
+.esplits .esec{margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
+.esplits .esh{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:8px}
+.esplits .esh .t{font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;color:#7a8296;font-weight:600;white-space:nowrap}
+.esplits .esh .r{font-size:12.5px;color:var(--mut);font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.esplits .zrows{display:flex;flex-direction:column;gap:6px}
+.esplits .zr{display:grid;grid-template-columns:26px 1fr 46px 62px;align-items:center;gap:8px;font-size:13px;font-variant-numeric:tabular-nums}
+.esplits .zr .zn{font-weight:650}
+.esplits .zr .zt{color:#dfe4f2;text-align:right}
+.esplits .zr .zb{color:#7a8296;text-align:right;font-size:12px}
+.esplits .zr .tr{height:8px;border-radius:99px;background:rgba(255,255,255,.05);overflow:hidden}
+.esplits .zr .tr i{display:block;height:100%;border-radius:99px}
+.esplits .eform{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.esplits .ft{background:rgba(255,255,255,.03);border:1px solid var(--line);border-radius:12px;padding:8px 10px 9px;min-width:0}
+.esplits .ft .fl{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:#7a8296;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.esplits .ft .fv{font-size:17px;font-weight:650;font-variant-numeric:tabular-nums;margin-top:3px;letter-spacing:-.02em;color:#eef2ff;white-space:nowrap}
+.esplits .ft .fv small{font-size:11.5px;color:var(--mut);font-weight:500;margin-left:2px}
+.esplits .ft .fn{font-size:11.5px;margin-top:2px;color:#7a8296;white-space:nowrap}
 .eempty{color:#737b90;font-size:15px;line-height:1.45;padding:22px 10px 16px;text-align:center}
 .eempty b{display:block;color:#cfd5e6;font-weight:650;font-size:16.5px;margin-bottom:8px}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(92px + var(--sab));z-index:40;max-width:min(92vw,420px);padding:11px 16px;border-radius:16px;background:rgba(22,27,40,.96);border:1px solid rgba(251,191,36,.45);box-shadow:0 10px 30px -8px rgba(0,0,0,.7),0 0 24px -6px rgba(251,191,36,.35);color:#fff;font-size:14.5px;font-weight:600;text-align:center;animation:toastin .35s ease}
@@ -391,7 +417,7 @@ label{display:block;font-size:12.5px;letter-spacing:.1em;text-transform:uppercas
 <script>
 (function(){
 'use strict';
-var APP_VERSION = 'v22';
+var APP_VERSION = 'v23';
 var LS_URL = 'wt_api_url';
 var LS_KEY = 'wt_api_key';
 var LS_RANGE = 'wt_range';
@@ -1267,11 +1293,122 @@ function splitRows(splits){
   });
   return out;
 }
-function splitTableHtml(r){
-  var rows = splitRows(r.splits);
-  if (!rows.length){
-    return '<div class="enone">No splits for this run yet. They are added the next time the run is sent from the shortcut.</div>';
+/* RUNHR-BEGIN: heart rate + power display helpers (v23; tested by dev/test-run-display.js) */
+var RUN_HR_MAX_DEFAULT = 173;
+var RUN_ZONE_PCT = [0.6, 0.7, 0.8, 0.9];
+var RUN_ZONE_COLORS = ['var(--z1)','var(--z2)','var(--z3)','var(--z4)','var(--z5)'];
+function numOrNull(v){
+  if (v==null || v==='') return null;
+  var n = Number(v);
+  return isFinite(n) ? n : null;
+}
+/** Zone floors [z2,z3,z4,z5] from the history payload's run_hr, else % of 173. */
+function runZoneBounds(data){
+  var b = data && data.run_hr && data.run_hr.zone_bounds;
+  if (b && b.length===4){
+    var ok = true;
+    for (var i=0;i<4;i++){ if (numOrNull(b[i])==null || (i && Number(b[i])<=Number(b[i-1]))) ok = false; }
+    if (ok) return b.map(Number);
   }
+  var mx = numOrNull(data && data.run_hr && data.run_hr.max) || RUN_HR_MAX_DEFAULT;
+  return RUN_ZONE_PCT.map(function(p){ return Math.round(mx*p); });
+}
+/** 0..4 for a bpm. */
+function runZoneOf(bpm, bounds){
+  var z = 0;
+  for (var i=0;i<bounds.length;i++) if (bpm >= bounds[i]) z = i+1;
+  return z;
+}
+/** "<104", "104–120", …, "156+". */
+function runZoneLabels(bounds){
+  return [
+    '<'+bounds[0],
+    bounds[0]+'–'+(bounds[1]-1),
+    bounds[1]+'–'+(bounds[2]-1),
+    bounds[2]+'–'+(bounds[3]-1),
+    bounds[3]+'+'
+  ];
+}
+/** Five non-negative seconds with a positive total, else null (older runs). */
+function runZones(r){
+  var z = r && r.hr_zones_s;
+  if (!z || z.length!==5) return null;
+  var out = [], tot = 0;
+  for (var i=0;i<5;i++){
+    var v = numOrNull(z[i]);
+    if (v==null || v<0) return null;
+    out.push(v); tot += v;
+  }
+  return tot > 0 ? out : null;
+}
+function runHasHr(r){ return numOrNull(r && r.hr_avg) != null; }
+function runPower(r){ var p = numOrNull(r && r.running_power_w); return p != null && p > 0 ? p : null; }
+/** Per-km HR aligned with the split rows, or null when it doesn't line up. */
+function runSplitHr(r, nRows){
+  var a = r && r.split_hr;
+  if (!a || !a.length || a.length !== nRows) return null;
+  var any = false;
+  var out = a.map(function(v){ var n = numOrNull(v); if (n!=null && n>0){ any = true; return Math.round(n); } return null; });
+  return any ? out : null;
+}
+function zoneStripHtml(z){
+  if (!z) return '';
+  return '<div class="zstrip" aria-hidden="true">'+z.map(function(s,i){
+    return s > 0 ? '<i style="flex:'+s+';background:'+RUN_ZONE_COLORS[i]+'"></i>' : '';
+  }).join('')+'</div>';
+}
+function zoneRowsHtml(z, bounds){
+  if (!z) return '';
+  var mx = Math.max.apply(null, z) || 1;
+  var labels = runZoneLabels(bounds);
+  return '<div class="zrows">'+z.map(function(s,i){
+    var w = Math.round(100*s/mx);
+    return '<div class="zr"><span class="zn" style="color:'+RUN_ZONE_COLORS[i]+'">Z'+(i+1)+'</span>'+
+      '<span class="tr"><i style="width:'+w+'%;background:'+RUN_ZONE_COLORS[i]+'"></i></span>'+
+      '<span class="zt">'+esc(fmtSplitTime(s))+'</span><span class="zb">'+esc(labels[i])+'</span></div>';
+  }).join('')+'</div>';
+}
+/** Small tiles for whatever form data the run has; '' when none. */
+function formTilesHtml(r){
+  var tiles = [];
+  function add(label, v, unit, note){
+    tiles.push('<div class="ft"><div class="fl">'+esc(label)+'</div><div class="fv">'+esc(v)+'<small>'+esc(unit)+'</small></div>'+
+      (note ? '<div class="fn">'+esc(note)+'</div>' : '')+'</div>');
+  }
+  var p = runPower(r);
+  if (p != null) add('Power', String(Math.round(p)), 'W', 'avg');
+  var mx = numOrNull(r.hr_max), mn = numOrNull(r.hr_min);
+  if (mx != null) add('Max HR', String(Math.round(mx)), 'bpm', '');
+  if (mn != null) add('Min HR', String(Math.round(mn)), 'bpm', 'after 1st min');
+  var cad = numOrNull(r.cadence_spm);
+  if (cad != null) add('Cadence', String(Math.round(cad)), 'spm', '');
+  var st = numOrNull(r.stride_length_m);
+  if (st != null) add('Stride', st.toFixed(2), 'm', '');
+  var gc = numOrNull(r.ground_contact_ms);
+  if (gc != null) add('Ground', String(Math.round(gc)), 'ms', '');
+  var vo = numOrNull(r.vertical_oscillation_cm);
+  if (vo != null) add('Vert osc', vo.toFixed(1), 'cm', '');
+  if (!tiles.length) return '';
+  return '<div class="esec"><div class="esh"><span class="t">Running form</span></div><div class="eform">'+tiles.join('')+'</div></div>';
+}
+function hrSectionHtml(r, bounds){
+  if (!runHasHr(r)) return '';
+  var z = runZones(r);
+  var bits = ['avg '+Math.round(Number(r.hr_avg))];
+  if (numOrNull(r.hr_max)!=null) bits.push('max '+Math.round(Number(r.hr_max)));
+  if (numOrNull(r.hr_min)!=null) bits.push('min '+Math.round(Number(r.hr_min)));
+  return '<div class="esec"><div class="esh"><span class="t">HR zones</span><span class="r">'+esc(bits.join(' · '))+' bpm</span></div>'+
+    (z ? zoneRowsHtml(z, bounds) : '<div class="enone">No zone times for this run yet.</div>')+'</div>';
+}
+/* RUNHR-END */
+function splitTableHtml(r, bounds){
+  var rows = splitRows(r.splits);
+  bounds = bounds || runZoneBounds(null);
+  var extra = hrSectionHtml(r, bounds) + formTilesHtml(r);
+  if (!rows.length){
+    return '<div class="enone">No splits for this run yet. They are added the next time the run is sent from the shortcut.</div>' + extra;
+  }
+  var shr = runSplitHr(r, rows.length);
   // Fastest / slowest over whole km; a short last bit only counts if there are no whole km to compare.
   var whole = rows.filter(function(x){ return !x.partial; });
   var pool = whole.length >= 2 ? whole : [];
@@ -1283,43 +1420,50 @@ function splitTableHtml(r){
   if (fast && slow && Math.round(fast.pace) === Math.round(slow.pace)) { fast = slow = null; }
   var maxPace = 0, minPace = Infinity;
   rows.forEach(function(x){ if (x.pace > maxPace) maxPace = x.pace; if (x.pace < minPace) minPace = x.pace; });
-  var body = rows.map(function(x){
+  var body = rows.map(function(x, idx){
     var cls = x === fast ? ' class="fast"' : (x === slow ? ' class="slow"' : '');
     var kmLbl = x.partial ? (x.km.toFixed(2)+'<small>'+esc(x.dist < 1 ? Math.round(x.dist*1000)+' m' : x.dist.toFixed(2)+' km')+'</small>') : String(x.km);
     // Bar: longer = faster, scaled between the slowest and fastest split.
     var spread = maxPace - minPace;
     var w = spread > 0 ? 8 + Math.round(28 * (maxPace - x.pace) / spread) : 22;
     return '<tr'+cls+'><td class="km">'+kmLbl+'</td><td>'+esc(fmtSplitTime(x.s))+'</td>'+
-      '<td class="pace">'+esc(fmtSplitTime(x.pace))+' /km<span class="bar" style="width:'+w+'px"></span></td></tr>';
+      '<td class="pace">'+esc(fmtSplitTime(x.pace))+' /km<span class="bar" style="width:'+w+'px"></span></td>'+
+      (shr ? '<td class="hr">'+(shr[idx]!=null ? '<span class="d" style="background:'+RUN_ZONE_COLORS[runZoneOf(shr[idx], bounds)]+'"></span>'+shr[idx] : '—')+'</td>' : '')+
+      '</tr>';
   }).join('');
-  var legend = (fast || slow) ? '<div class="elegend">'+(fast?'<span><i class="f"></i>Fastest km</span>':'')+(slow?'<span><i class="s"></i>Slowest km</span>':'')+'</div>' : '';
-  return '<table><thead><tr><th>Km</th><th>Time</th><th>Pace</th></tr></thead><tbody>'+body+'</tbody></table>'+legend;
+  var legend = (fast || slow || shr) ? '<div class="elegend">'+(fast?'<span><i class="f"></i>Fastest km</span>':'')+(slow?'<span><i class="s"></i>Slowest km</span>':'')+(shr?'<span>● HR zone</span>':'')+'</div>' : '';
+  return '<table><thead><tr><th>Km</th><th>Time</th><th>Pace</th>'+(shr?'<th>HR</th>':'')+'</tr></thead><tbody>'+body+'</tbody></table>'+legend+extra;
 }
 function renderRuns(){
   var box=$('runsbody'), sub=$('runsub');
   if (!box) return;
   var runs = (state.data && state.data.runs) || [];
   if (sub) sub.textContent = runs.length
-    ? ((runs.length===1?'1 run':runs.length+' runs')+' · newest first · tap for splits')
+    ? ((runs.length===1?'1 run':runs.length+' runs')+' · newest first · tap for details')
     : 'No runs yet';
   if (!runs.length){
     box.innerHTML = '<div class="eempty"><b>No runs yet</b>When a run is saved from the shortcut, its distance, duration and average pace will show up here.</div>';
     return;
   }
+  var bounds = runZoneBounds(state.data);
   box.innerHTML = runs.map(function(r, i){
+    var hasHr = runHasHr(r), z = hasHr ? runZones(r) : null;
+    var more = hasHr || runPower(r) != null;
     var when = esc(formatRunDate(r)) + (r.start ? ' · '+esc(formatRunClock(r.start)) : '');
     var key = runKey(r), open = !!openRuns[key];
     return '<article class="erun'+(open?' open':'')+'" data-run="'+esc(key)+'">'+
       '<div class="ehead" role="button" tabindex="0" aria-expanded="'+(open?'true':'false')+'" aria-controls="esp-'+i+'">'+
-      '<div class="echev">Splits<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></div>'+
+      '<div class="echev">'+(more?'Details':'Splits')+'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></div>'+
       '<div class="ekm">'+esc(formatRunKm(r.distance_km))+'<small>km</small></div>'+
       '<div class="emeta">'+when+'</div>'+
       '<div class="estats">'+
         '<div class="estat"><div class="el">Duration</div><div class="ev">'+esc(r.duration||'—')+'</div></div>'+
         '<div class="estat"><div class="el">Avg pace</div><div class="ev">'+esc(r.pace||'—')+'</div></div>'+
+        (hasHr ? '<div class="estat"><div class="el">Avg HR</div><div class="ev hr"><span class="h" aria-hidden="true">♥</span>'+esc(String(Math.round(Number(r.hr_avg))))+'<small>bpm</small></div></div>' : '')+
       '</div>'+
+      zoneStripHtml(z)+
       '</div>'+
-      '<div class="esplits" id="esp-'+i+'">'+splitTableHtml(r)+'</div>'+
+      '<div class="esplits" id="esp-'+i+'">'+splitTableHtml(r, bounds)+'</div>'+
     '</article>';
   }).join('');
 }
