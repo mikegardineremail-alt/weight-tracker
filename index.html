@@ -131,6 +131,31 @@ button.impbtn .sp{width:16px;height:16px;border-radius:50%;border:2.5px solid rg
 .erun .estats{display:flex;gap:22px;margin-top:6px;padding-top:10px;border-top:1px solid var(--line)}
 .erun .estat .el{font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;color:#7a8296}
 .erun .estat .ev{font-size:18px;font-weight:650;font-variant-numeric:tabular-nums;color:#eef2ff;margin-top:3px;letter-spacing:-.02em}
+.erun .ehead{display:flex;flex-direction:column;gap:6px;cursor:pointer;-webkit-tap-highlight-color:transparent;position:relative;outline:none}
+.erun .ehead:focus-visible{box-shadow:0 0 0 2px color-mix(in srgb,var(--cool) 45%,transparent);border-radius:10px}
+.erun .echev{position:absolute;top:2px;right:0;display:flex;align-items:center;gap:5px;font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;color:#7a8296}
+.erun .echev svg{width:14px;height:14px;transition:transform .2s ease;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.erun.open .echev svg{transform:rotate(180deg)}
+.erun .esplits{display:none;margin-top:4px;padding-top:8px;border-top:1px solid var(--line)}
+.erun.open .esplits{display:block}
+.esplits table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.esplits th{font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;color:#7a8296;font-weight:600;text-align:right;padding:4px 6px 6px}
+.esplits th:first-child,.esplits td:first-child{text-align:left}
+.esplits td{font-size:15px;color:#dfe4f2;text-align:right;padding:7px 6px;border-top:1px solid rgba(255,255,255,.04)}
+.esplits td.km{color:var(--mut)}
+.esplits td.km small{font-size:11.5px;color:#7a8296;margin-left:3px}
+.esplits tr.fast td{background:color-mix(in srgb,var(--ok) 9%,transparent)}
+.esplits tr.fast td.pace{color:#a7f3d0;font-weight:650}
+.esplits tr.slow td{background:color-mix(in srgb,var(--warm) 7%,transparent)}
+.esplits tr.slow td.pace{color:#fde68a;font-weight:650}
+.esplits tr.fast td:first-child,.esplits tr.slow td:first-child{border-radius:8px 0 0 8px}
+.esplits tr.fast td:last-child,.esplits tr.slow td:last-child{border-radius:0 8px 8px 0}
+.esplits .bar{display:inline-block;height:4px;border-radius:2px;background:color-mix(in srgb,var(--cool) 55%,transparent);vertical-align:middle;margin-left:8px}
+.esplits .elegend{display:flex;gap:14px;margin-top:8px;font-size:12px;color:#7a8296}
+.esplits .elegend i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px;vertical-align:0}
+.esplits .elegend .f{background:color-mix(in srgb,var(--ok) 60%,transparent)}
+.esplits .elegend .s{background:color-mix(in srgb,var(--warm) 55%,transparent)}
+.esplits .enone{font-size:14px;color:#737b90;line-height:1.45;padding:4px 0 2px}
 .eempty{color:#737b90;font-size:15px;line-height:1.45;padding:22px 10px 16px;text-align:center}
 .eempty b{display:block;color:#cfd5e6;font-weight:650;font-size:16.5px;margin-bottom:8px}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(92px + var(--sab));z-index:40;max-width:min(92vw,420px);padding:11px 16px;border-radius:16px;background:rgba(22,27,40,.96);border:1px solid rgba(251,191,36,.45);box-shadow:0 10px 30px -8px rgba(0,0,0,.7),0 0 24px -6px rgba(251,191,36,.35);color:#fff;font-size:14.5px;font-weight:600;text-align:center;animation:toastin .35s ease}
@@ -366,7 +391,7 @@ label{display:block;font-size:12.5px;letter-spacing:.1em;text-transform:uppercas
 <script>
 (function(){
 'use strict';
-var APP_VERSION = 'v20';
+var APP_VERSION = 'v21';
 var LS_URL = 'wt_api_url';
 var LS_KEY = 'wt_api_key';
 var LS_RANGE = 'wt_range';
@@ -1185,28 +1210,98 @@ function formatRunKm(km){
   var n = Number(km);
   return n < 1 ? n.toFixed(3) : n.toFixed(2);
 }
+var openRuns = {};
+function runKey(r){ return String(r.start_num || ((r.date||'')+' '+(r.start||''))); }
+function fmtSplitTime(sec){
+  sec = Math.max(0, Math.round(Number(sec)||0));
+  var h = Math.floor(sec/3600), m = Math.floor((sec%3600)/60), s = sec%60;
+  return (h ? h+':'+(m<10?'0':'')+m : String(m)) + ':' + (s<10?'0':'') + s;
+}
+function splitRows(splits){
+  // [{km, s, partial, dist}] → rows with pace (s per km). Junk rows dropped.
+  var out = [];
+  (splits||[]).forEach(function(sp){
+    var s = Number(sp && sp.s), d = sp && sp.partial ? Number(sp.dist) : 1;
+    if (!isFinite(s) || s < 0 || !isFinite(d) || d <= 0) return;
+    out.push({ km: Number(sp.km), partial: !!(sp && sp.partial), dist: d, s: s, pace: s/d });
+  });
+  return out;
+}
+function splitTableHtml(r){
+  var rows = splitRows(r.splits);
+  if (!rows.length){
+    return '<div class="enone">No splits for this run yet. They are added the next time the run is sent from the shortcut.</div>';
+  }
+  // Fastest / slowest over whole km; a short last bit only counts if there are no whole km to compare.
+  var whole = rows.filter(function(x){ return !x.partial; });
+  var pool = whole.length >= 2 ? whole : [];
+  var fast = null, slow = null;
+  pool.forEach(function(x){
+    if (!fast || x.pace < fast.pace) fast = x;
+    if (!slow || x.pace > slow.pace) slow = x;
+  });
+  if (fast && slow && Math.round(fast.pace) === Math.round(slow.pace)) { fast = slow = null; }
+  var maxPace = 0, minPace = Infinity;
+  rows.forEach(function(x){ if (x.pace > maxPace) maxPace = x.pace; if (x.pace < minPace) minPace = x.pace; });
+  var body = rows.map(function(x){
+    var cls = x === fast ? ' class="fast"' : (x === slow ? ' class="slow"' : '');
+    var kmLbl = x.partial ? (x.km.toFixed(2)+'<small>'+esc(x.dist < 1 ? Math.round(x.dist*1000)+' m' : x.dist.toFixed(2)+' km')+'</small>') : String(x.km);
+    // Bar: longer = faster, scaled between the slowest and fastest split.
+    var spread = maxPace - minPace;
+    var w = spread > 0 ? 8 + Math.round(28 * (maxPace - x.pace) / spread) : 22;
+    return '<tr'+cls+'><td class="km">'+kmLbl+'</td><td>'+esc(fmtSplitTime(x.s))+'</td>'+
+      '<td class="pace">'+esc(fmtSplitTime(x.pace))+' /km<span class="bar" style="width:'+w+'px"></span></td></tr>';
+  }).join('');
+  var legend = (fast || slow) ? '<div class="elegend">'+(fast?'<span><i class="f"></i>Fastest km</span>':'')+(slow?'<span><i class="s"></i>Slowest km</span>':'')+'</div>' : '';
+  return '<table><thead><tr><th>Km</th><th>Time</th><th>Pace</th></tr></thead><tbody>'+body+'</tbody></table>'+legend;
+}
 function renderRuns(){
   var box=$('runsbody'), sub=$('runsub');
   if (!box) return;
   var runs = (state.data && state.data.runs) || [];
   if (sub) sub.textContent = runs.length
-    ? ((runs.length===1?'1 run':runs.length+' runs')+' · newest first')
+    ? ((runs.length===1?'1 run':runs.length+' runs')+' · newest first · tap for splits')
     : 'No runs yet';
   if (!runs.length){
     box.innerHTML = '<div class="eempty"><b>No runs yet</b>When a run is saved from the shortcut, its distance, duration and average pace will show up here.</div>';
     return;
   }
-  box.innerHTML = runs.map(function(r){
+  box.innerHTML = runs.map(function(r, i){
     var when = esc(formatRunDate(r)) + (r.start ? ' · '+esc(formatRunClock(r.start)) : '');
-    return '<article class="erun">'+
+    var key = runKey(r), open = !!openRuns[key];
+    return '<article class="erun'+(open?' open':'')+'" data-run="'+esc(key)+'">'+
+      '<div class="ehead" role="button" tabindex="0" aria-expanded="'+(open?'true':'false')+'" aria-controls="esp-'+i+'">'+
+      '<div class="echev">Splits<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></div>'+
       '<div class="ekm">'+esc(formatRunKm(r.distance_km))+'<small>km</small></div>'+
       '<div class="emeta">'+when+'</div>'+
       '<div class="estats">'+
         '<div class="estat"><div class="el">Duration</div><div class="ev">'+esc(r.duration||'—')+'</div></div>'+
         '<div class="estat"><div class="el">Avg pace</div><div class="ev">'+esc(r.pace||'—')+'</div></div>'+
       '</div>'+
+      '</div>'+
+      '<div class="esplits" id="esp-'+i+'">'+splitTableHtml(r)+'</div>'+
     '</article>';
   }).join('');
+}
+function toggleRun(head){
+  var art = head && head.closest('.erun');
+  if (!art) return;
+  var key = art.getAttribute('data-run');
+  var open = !art.classList.contains('open');
+  art.classList.toggle('open', open);
+  head.setAttribute('aria-expanded', open ? 'true' : 'false');
+  if (open) openRuns[key] = true; else delete openRuns[key];
+}
+if ($('runsbody')){
+  $('runsbody').addEventListener('click', function(e){
+    var head = e.target.closest && e.target.closest('.ehead');
+    if (head) toggleRun(head);
+  });
+  $('runsbody').addEventListener('keydown', function(e){
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    var head = e.target.closest && e.target.closest('.ehead');
+    if (head){ e.preventDefault(); toggleRun(head); }
+  });
 }
 
 function showTab(name, keepScroll){
