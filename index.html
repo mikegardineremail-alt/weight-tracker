@@ -391,7 +391,7 @@ label{display:block;font-size:12.5px;letter-spacing:.1em;text-transform:uppercas
 <script>
 (function(){
 'use strict';
-var APP_VERSION = 'v21';
+var APP_VERSION = 'v22';
 var LS_URL = 'wt_api_url';
 var LS_KEY = 'wt_api_key';
 var LS_RANGE = 'wt_range';
@@ -401,7 +401,8 @@ var LS_BTOAST = 'wt_badges_toast';
 var GOAL = 85;
 var VISC_LOW = 1, VISC_HIGH = 9;
 // Built-in healthy ranges (adult man, 40s–50s, normal build). Used in preference to the Sheet's text.
-// Measures not listed here (weight, muscle, lean/fat/water mass, BMR, metabolic age...) have no meaningful range.
+// Measures not listed here (weight, muscle, lean/fat/water mass, BMR...) have no meaningful range.
+// Metabolic age has no healthy range; its goal is chronological age (2 Oct 1979, Australia/Perth).
 var HEALTHY = {
   bmi:                  { lo:18.5, hi:24.9, txt:'18.5–24.9 (WHO)' },
   body_fat_pct:         { lo:18,   hi:24,   txt:'18–24% (men in their 40s–50s)' },
@@ -411,6 +412,7 @@ var HEALTHY = {
 };
 var STALE_DAYS = 2;
 var TZ = 'Australia/Perth';
+var BIRTHDATE = '1979-10-02';
 var state = { data: null, range: localStorage.getItem(LS_RANGE) || '3M', scrub: null, chart: null, measure: 'kg', open: null };
 
 function $(id){ return document.getElementById(id); }
@@ -418,6 +420,35 @@ function pad(n){ return (n<10?'0':'')+n; }
 
 function perthToday(){
   return new Date().toLocaleDateString('en-CA', { timeZone: TZ });
+}
+function perthDate(when){
+  if (when==null || when==='') return perthToday();
+  if (typeof when==='string' && /^\d{4}-\d{2}-\d{2}$/.test(when.trim())) return when.trim();
+  var d = when instanceof Date ? when : new Date(when);
+  if (isNaN(d.getTime())) return null;
+  return d.toLocaleDateString('en-CA', { timeZone: TZ });
+}
+function ageOn(isoDate, birthdate){
+  birthdate = birthdate || BIRTHDATE;
+  var iso = perthDate(isoDate);
+  if (!iso) return null;
+  var b = String(birthdate).split('-').map(Number);
+  var d = iso.split('-').map(Number);
+  if (b.length<3 || d.length<3 || !b[0] || !d[0]) return null;
+  var age = d[0]-b[0];
+  if (d[1]<b[1] || (d[1]===b[1] && d[2]<b[2])) age--;
+  return age;
+}
+function currentAge(when, birthdate){
+  return ageOn(perthDate(when), birthdate || BIRTHDATE);
+}
+function applyMetabolicAgeGoal(g, when){
+  if (!g || measureKey(g.measure)!=='metabolic_age') return g;
+  var age = currentAge(when);
+  if (age==null || !isFinite(age)) return g;
+  var out = Object.assign({}, g, { goal: age });
+  if (out.current!=null && isFinite(out.current)) out.to_go = age - out.current;
+  return out;
 }
 function addDays(iso, n){
   var p = iso.split('-').map(Number);
@@ -534,6 +565,7 @@ function measureMeta(){
   for (var i=0;i<goals.length;i++){
     if (measureKey(goals[i].measure)===key){ row=goals[i]; break; }
   }
+  if (row) row = applyMetabolicAgeGoal(row);
   var unit = measureUnit(key, row && row.measure);
   var dec = measureDecimals(key, unit);
   var label = key==='kg' ? 'Weight' : (row ? row.measure : key);
@@ -1074,11 +1106,15 @@ function isSingleGoal(goal){
 }
 function noGoalFor(g){
   var key = measureKey(g.measure);
+  // BMR's "goal" is a planning range, not a target. Metabolic age uses chronological age (see applyMetabolicAgeGoal).
+  if (key==='bmr_kcal') return true;
+  g = applyMetabolicAgeGoal(g);
   var goal = g.goal;
   if (key==='visceral_fat' && !isSingleGoal(goal) && g.current!=null && g.current>VISC_HIGH) goal = VISC_HIGH;
-  // BMR's "goal" is a planning range, not a target. Any measure whose goal isn't a single number is treated the same.
-  if (key==='bmr_kcal' || key==='metabolic_age') return true;
+  // Any remaining measure whose goal isn't a single number is treated as no-goal.
   if (!isSingleGoal(goal)) return true;
+  // Still a real goal even when current already matches (and the sheet says "No fixed range").
+  if (key==='metabolic_age') return false;
   goal = typeof goal==='number' ? goal : Number(String(goal).trim().replace(/,/g,''));
   return (g.current!=null && Math.abs(goal-g.current)<1e-6 && /^no\b/i.test(String(g.healthy_range||'')));
 }
@@ -1098,6 +1134,7 @@ function renderGoals(){
   box.innerHTML = goals.map(function(g, i){
     var key = measureKey(g.measure);
     var isVisc = key==='visceral_fat';
+    g = applyMetabolicAgeGoal(g);
     if (isVisc && g.goal==null && g.current!=null && g.current>VISC_HIGH) g = Object.assign({}, g, { goal: VISC_HIGH });
     var unit = measureUnit(key, g.measure);
     var dec = measureDecimals(key, unit);
@@ -1121,7 +1158,10 @@ function renderGoals(){
     var remain = g.to_go;
     if (remain==null && g.current!=null && g.goal!=null) remain = Math.abs(g.current - g.goal);
     var togoTxt = '';
-    if (g.current!=null && g.goal!=null && Math.abs(g.current - g.goal)<1e-6) togoTxt = 'At goal';
+    // Metabolic age: at or below real age is the aim, so treat that as at goal (bar full).
+    var atOrPast = (key==='metabolic_age' && g.current!=null && g.goal!=null && g.current<=g.goal);
+    if (atOrPast){ prog = 1; togoTxt = 'At goal'; }
+    else if (g.current!=null && g.goal!=null && Math.abs(g.current - g.goal)<1e-6) togoTxt = 'At goal';
     else if (remain!=null && isFinite(remain) && Math.abs(remain)<1e-6) togoTxt = 'At goal';
     else if (remain!=null && isFinite(remain)){
       var amt = Number(Math.abs(remain)).toFixed(dec)+rowUnit;
@@ -1174,7 +1214,7 @@ function renderGoals(){
   var openWrap = box.querySelector('.gchw');
   if (openWrap){
     var og = null;
-    for (var q=0;q<goals.length;q++){ if (measureKey(goals[q].measure)===state.open){ og = goals[q]; break; } }
+    for (var q=0;q<goals.length;q++){ if (measureKey(goals[q].measure)===state.open){ og = applyMetabolicAgeGoal(goals[q]); break; } }
     if (og){
       var ukey = state.open;
       var ou = measureUnit(ukey, og.measure);
