@@ -7,7 +7,7 @@
  * open pages and asks them to reload once so an already-open (stale) page
  * is replaced straight away.
  */
-const CACHE = 'weight-tracker-shell-v25';
+const CACHE = 'weight-tracker-shell-v26';
 const SHELL = [
   './',
   './index.html',

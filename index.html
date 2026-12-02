@@ -16,7 +16,7 @@
 <style>
 :root{--bg:#07090f;--card:rgba(255,255,255,.04);--line:rgba(255,255,255,.06);--txt:#eef2ff;--mut:#a8b0c2;--cool:#22d3ee;--ok:#34d399;--warm:#fbbf24;--hot:#fb7185;--amb:#a78bfa;--sat:env(safe-area-inset-top);--sab:env(safe-area-inset-bottom);--sal:env(safe-area-inset-left);--sar:env(safe-area-inset-right)}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-html,body{background:var(--bg);color:var(--txt);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Inter","Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased;font-feature-settings:"cv11","ss01";-webkit-text-size-adjust:100%}
+html,body{background:var(--bg);color:var(--txt);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Inter","Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased;font-feature-settings:"cv11","ss01";-webkit-text-size-adjust:100%;overscroll-behavior-y:contain}
 body{min-height:100vh;min-height:100dvh;margin:0;
 background:radial-gradient(120% 560px at 50% -80px,rgba(34,211,238,.16),transparent 70%),radial-gradient(90% 500px at 100% 110%,rgba(167,139,250,.10),transparent 70%),var(--bg);background-repeat:no-repeat}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
@@ -277,6 +277,19 @@ label{display:block;font-size:12.5px;letter-spacing:.1em;text-transform:uppercas
 .tab-in.from-right{--tab-dx:20px}
 .tab-in.from-left{--tab-dx:-20px}
 @media (prefers-reduced-motion:reduce){.tab-in{animation:none}}
+.pullslot{height:0;overflow:hidden;display:flex;align-items:center;justify-content:center;flex:none;pointer-events:none;transition:height .18s ease}
+.pullslot.drag{transition:none}
+.pullind{position:relative;z-index:5;display:flex;align-items:center;gap:8px;padding:8px 14px 8px 12px;border-radius:99px;background:rgba(16,20,32,.94);border:1px solid var(--line);box-shadow:0 8px 22px -10px rgba(0,0,0,.55);color:var(--mut);font-size:13.5px;font-weight:650;letter-spacing:.01em;opacity:0;transform:scale(.94);pointer-events:none;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);transition:opacity .18s ease,transform .18s ease,background .15s ease,color .15s ease}
+.pullind.on{opacity:1;transform:scale(1)}
+.pullind[hidden]{display:none!important}
+.pullspin{width:16px;height:16px;border:2px solid rgba(255,255,255,.16);border-top-color:var(--cool);border-radius:50%;flex:none}
+.pullind.armed{color:#a5f3fc;border-color:rgba(34,211,238,.35);background:rgba(12,28,36,.94)}
+.pullind.armed .pullspin{border-top-color:#a5f3fc}
+.pullind.spin .pullspin{animation:spin .8s linear infinite}
+.pullind.ok{color:#a7f3d0;border-color:rgba(52,211,153,.35)}
+.pullind.ok .pullspin{border-color:rgba(52,211,153,.35);border-top-color:var(--ok)}
+.pullind.err{color:#fecdd3;border-color:rgba(251,113,133,.35)}
+@media (prefers-reduced-motion:reduce){.pullind,.pullind.on,.pullslot{transition:none}.pullind.spin .pullspin{animation:none}}
 .gear{width:44px;height:44px;border-radius:22px;background:rgba(255,255,255,.06);color:var(--mut);display:grid;place-items:center}
 .gear svg{width:20px;height:20px}
 .actions{display:flex;gap:8px}
@@ -306,6 +319,12 @@ label{display:block;font-size:12.5px;letter-spacing:.1em;text-transform:uppercas
   </section>
 
   <section id="app" class="hidden">
+    <div class="pullslot" id="pullslot">
+    <div class="pullind" id="pullind" hidden role="status" aria-live="polite">
+      <span class="pullspin" id="pullspin" aria-hidden="true"></span>
+      <span class="pulllbl" id="pulllbl">Pull to refresh</span>
+    </div>
+    </div>
     <header class="top">
       <div class="top-l">
         <div class="brand">WEIGHT TRACKER</div>
@@ -466,7 +485,7 @@ label{display:block;font-size:12.5px;letter-spacing:.1em;text-transform:uppercas
 <script>
 (function(){
 'use strict';
-var APP_VERSION = 'v25';
+var APP_VERSION = 'v26';
 var LS_URL = 'wt_api_url';
 var LS_KEY = 'wt_api_key';
 var LS_RANGE = 'wt_range';
@@ -845,7 +864,7 @@ async function importNow(){
 
 async function load(){
   var c = getCreds();
-  if (!c){ showSetup(); return; }
+  if (!c){ showSetup(); return false; }
   showApp();
   setRefreshing(true);
   $('apperr').classList.add('hidden');
@@ -853,19 +872,23 @@ async function load(){
     var data = await fetchData(c.url, c.key);
     if (!data || data.error==='unauthorised'){
       showSetup('That key was not accepted. Check the URL and key, then try again.');
-      return;
+      return false;
     }
     if (data.error){
       $('apperr').textContent = data.message || data.error;
       $('apperr').classList.remove('hidden');
-      return;
+      return false;
     }
     state.data = data;
     state.scrub = null;
+    var keepTab = state.tab;
     render();
+    if (keepTab && keepTab !== state.tab) showTab(keepTab, true);
+    return true;
   } catch (e) {
     $('apperr').textContent = 'Could not load data. '+((e && e.message) || e);
     $('apperr').classList.remove('hidden');
+    return false;
   } finally {
     setRefreshing(false);
   }
@@ -1457,7 +1480,7 @@ function formTrendAvg(runs, current, key, days){
     if (curN && nS && nS >= curN) continue;
     var rd = r.date ? String(r.date) : (nS ? nS.slice(0,4)+'-'+nS.slice(4,6)+'-'+nS.slice(6,8) : '');
     if (!rd || rd < from) continue;
-    var v = key === 'running_power_w' ? runPower(r) : numOrNull(r[key]);
+    var v = key === 'running_power_w' ? runPower(r) : (key === 'vertical_oscillation_cm' ? formVoCm(r[key]) : numOrNull(r[key]));
     if (v == null) continue;
     sum += v; n++;
   }
@@ -1466,7 +1489,7 @@ function formTrendAvg(runs, current, key, days){
 function formTrend(runs, current, key){
   var spec = FORM_TREND[key];
   if (!spec) return null;
-  var v = key === 'running_power_w' ? runPower(current) : numOrNull(current && current[key]);
+  var v = key === 'running_power_w' ? runPower(current) : (key === 'vertical_oscillation_cm' ? formVoCm(current && current[key]) : numOrNull(current && current[key]));
   if (v == null) return null;
   var avg = formTrendAvg(runs, current, key);
   if (avg == null) return null;
@@ -1505,7 +1528,7 @@ function formTilesHtml(r, runs){
   if (st != null) add('Stride', st.toFixed(2), 'm', '', formTrendHtml(formTrend(runs, r, 'stride_length_m')));
   var gc = numOrNull(r.ground_contact_ms);
   if (gc != null) add('Contact', String(Math.round(gc)), 'ms', '', formTrendHtml(formTrend(runs, r, 'ground_contact_ms')));
-  var vo = numOrNull(r.vertical_oscillation_cm);
+  var vo = formVoCm(r.vertical_oscillation_cm);
   if (vo != null) add('Vert osc', vo.toFixed(1), 'cm', '', formTrendHtml(formTrend(runs, r, 'vertical_oscillation_cm')));
   if (!tiles.length) return '';
   return '<div class="esec"><div class="esh"><span class="t">Running form</span></div><div class="eform">'+tiles.join('')+'</div></div>';
@@ -1735,13 +1758,14 @@ function paceHrChartHtml(r, bounds){
 function formKmTableHtml(r){
   var rows = splitRows(r && r.splits);
   if (!rows.length) return '';
-  function col(arr){
-    if (!arr || !arr.length || arr.length !== rows.length) return null;
+  function col(arr, conv){
+    if (!arr || !arr.length) return null;
+    conv = conv || numOrNull;
     var any = false, out = [];
-    for (var i=0;i<arr.length;i++){ var n = numOrNull(arr[i]); if (n!=null) any = true; out.push(n); }
+    for (var i=0;i<rows.length;i++){ var n = conv(arr[i]); if (n!=null) any = true; out.push(n); }
     return any ? out : null;
   }
-  var cad = col(r.split_cadence), st = col(r.split_stride), vo = col(r.split_vo), gc = col(r.split_gct);
+  var cad = col(r.split_cadence), st = col(r.split_stride), vo = col(r.split_vo, formVoCm), gc = col(r.split_gct);
   if (!cad && !st && !vo && !gc) return '';
   function cell(v, digits){
     if (v==null) return '—';
@@ -1761,65 +1785,134 @@ function formKmTableHtml(r){
     '<table class="formkm"><thead>'+head+'</thead><tbody>'+body+'</tbody></table></div>';
 }
 
+/** Watch / Health sometimes reports oscillation in metres (0.06–0.20). Sheet and script store centimetres. */
+function formVoCm(v){
+  var n = numOrNull(v);
+  if (n == null) return null;
+  if (n > 0 && n < 1.5) n = n * 100;
+  return n;
+}
+/** Axis range. minSpan keeps a tight cluster (e.g. 9.8–10.0 cm) readable on a cm scale. */
+function formTrendRange(vals, minSpan, pad, floor){
+  var nums = [];
+  for (var i=0;i<vals.length;i++) if (vals[i]!=null && isFinite(vals[i])) nums.push(vals[i]);
+  if (!nums.length) return null;
+  var lo = Math.min.apply(null, nums), hi = Math.max.apply(null, nums);
+  pad = pad == null ? 0 : pad;
+  lo -= pad; hi += pad;
+  if (hi - lo < minSpan){
+    var mid = (lo + hi) / 2;
+    lo = mid - minSpan / 2;
+    hi = mid + minSpan / 2;
+  }
+  if (floor != null && lo < floor){
+    hi += (floor - lo);
+    lo = floor;
+  }
+  return { lo: lo, hi: hi };
+}
+function formTrendY(range, v, T, B){
+  if (!range || v==null || !isFinite(v) || range.hi===range.lo) return null;
+  return T + (range.hi - v) / (range.hi - range.lo) * (B - T);
+}
+function formTrendTicks(range, n){
+  n = n || 3;
+  if (!range) return [];
+  var out = [];
+  for (var i=0;i<n;i++) out.push(range.lo + (range.hi - range.lo) * i / (n-1));
+  return out;
+}
 function formTrendCardHtml(runs){
   if (!runs || !runs.length) return '';
   var pts = [];
   for (var i=0;i<runs.length;i++){
     var r = runs[i];
-    if (!runHasForm(r)) continue;
-    var d = runDateIso(r);
-    pts.push({
-      date: d,
-      start: runStartNum(r),
-      cad: numOrNull(r.cadence_spm),
-      vo: numOrNull(r.vertical_oscillation_cm)
-    });
+    var cad = numOrNull(r.cadence_spm);
+    var vo = formVoCm(r.vertical_oscillation_cm);
+    if (cad==null && vo==null) continue;
+    pts.push({ date: runDateIso(r), start: runStartNum(r), cad: cad, vo: vo });
   }
   if (pts.length < 1) return '';
   pts.sort(function(a,b){ return String(a.start||a.date).localeCompare(String(b.start||b.date)); });
-  var W=338, H=96, L=8, R=330, T=16, B=80;
-  function xs(i){ return pts.length===1 ? (L+R)/2 : L + i*(R-L)/(pts.length-1); }
-  function yOf(vals, v){
-    var nums = vals.filter(function(x){ return x!=null; });
-    if (!nums.length || v==null) return null;
-    var lo = Math.min.apply(null, nums), hi = Math.max.apply(null, nums);
-    if (hi===lo) return (T+B)/2;
-    var pad = (hi-lo)*0.2 || 1;
-    lo -= pad; hi += pad;
-    return T + (hi-v)/(hi-lo)*(B-T);
-  }
   var cads = pts.map(function(p){ return p.cad; });
   var vos = pts.map(function(p){ return p.vo; });
-  function path(vals, color){
-    var d = '', first = true, dots = '';
-    for (var i=0;i<pts.length;i++){
-      var y = yOf(vals, vals[i]);
-      if (y==null) continue;
-      var x = xs(i);
-      d += (first?'M':'L')+x.toFixed(1)+' '+y.toFixed(1);
-      first = false;
-      dots += '<circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="3.5" fill="'+color+'"/>';
-    }
-    if (!d) return '';
-    return '<path d="'+d+'" fill="none" stroke="'+color+'" stroke-width="2" stroke-linecap="round"/>'+dots;
-  }
-  var svg = '<svg class="chart" viewBox="0 0 '+W+' '+H+'" width="'+W+'" height="'+H+'">'+
-    '<g stroke="rgba(255,255,255,.06)" stroke-width="1"><line x1="'+L+'" y1="'+T+'" x2="'+R+'" y2="'+T+'"/><line x1="'+L+'" y1="'+(T+B)/2+'" x2="'+R+'" y2="'+(T+B)/2+'"/><line x1="'+L+'" y1="'+B+'" x2="'+R+'" y2="'+B+'"/></g>'+
-    path(cads,'#22d3ee')+path(vos,'#a78bfa');
-  var first = pts[0], last = pts[pts.length-1];
+  var hasCad = cads.some(function(v){ return v!=null; });
+  var hasVo = vos.some(function(v){ return v!=null; });
+  if (!hasCad && !hasVo) return '';
+  var cadRange = hasCad ? formTrendRange(cads, 20, 4, 0) : null;
+  var voRange = hasVo ? formTrendRange(vos, 4, 0.4, 0) : null;
+  var W=338, H=132, L=36, R=302, T=14, B=108;
+  function xs(i){ return pts.length===1 ? (L+R)/2 : L + i*(R-L)/(pts.length-1); }
   function short(iso){
     if (!iso) return '';
     var p = iso.split('-').map(Number);
     var months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
     return p[2]+' '+months[p[1]-1];
   }
+  function tickLbl(v, decimals){
+    if (decimals) return Number(v).toFixed(decimals);
+    return String(Math.round(v));
+  }
+  function path(vals, range, color, decimals, labelPts){
+    var d = '', first = true, dots = '', labels = '';
+    for (var i=0;i<pts.length;i++){
+      var y = formTrendY(range, vals[i], T, B);
+      if (y==null) continue;
+      var x = xs(i);
+      d += (first?'M':'L')+x.toFixed(1)+' '+y.toFixed(1);
+      first = false;
+      dots += '<circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="3.5" fill="'+color+'"/>';
+      if (labelPts){
+        var ly = y - 10;
+        if (ly < T+8) ly = y + 16;
+        var lx = x, anchor = 'middle';
+        if (i===pts.length-1 && x > R-28){ anchor='end'; lx=x-6; }
+        else if (i===0 && x < L+28){ anchor='start'; lx=x+6; }
+        labels += '<text x="'+lx.toFixed(1)+'" y="'+ly.toFixed(1)+'" text-anchor="'+anchor+'" fill="'+color+'" font-size="9.5" font-weight="650" font-family="inherit">'+esc(tickLbl(vals[i], decimals))+'</text>';
+      }
+    }
+    if (!d) return '';
+    return '<path d="'+d+'" fill="none" stroke="'+color+'" stroke-width="2" stroke-linecap="round"/>'+dots+labels;
+  }
+  var svg = '<svg class="chart" viewBox="0 0 '+W+' '+H+'" width="'+W+'" height="'+H+'" role="img" aria-label="'+(hasCad && hasVo ? 'Cadence and vertical oscillation' : hasVo ? 'Vertical oscillation in centimetres' : 'Cadence')+' across runs">';
+  svg += '<g stroke="rgba(255,255,255,.06)" stroke-width="1">'+
+    '<line x1="'+L+'" y1="'+T+'" x2="'+R+'" y2="'+T+'"/>'+
+    '<line x1="'+L+'" y1="'+(T+B)/2+'" x2="'+R+'" y2="'+(T+B)/2+'"/>'+
+    '<line x1="'+L+'" y1="'+B+'" x2="'+R+'" y2="'+B+'"/></g>';
+  if (hasCad && cadRange){
+    var ct = formTrendTicks(cadRange, 3);
+    svg += '<g fill="#7a8296" font-size="9" font-family="inherit">';
+    for (var ci=0;ci<ct.length;ci++){
+      var cy = formTrendY(cadRange, ct[ci], T, B);
+      if (cy==null) continue;
+      svg += '<text x="'+(L-4)+'" y="'+(cy+3).toFixed(1)+'" text-anchor="end">'+esc(tickLbl(ct[ci]))+'</text>';
+    }
+    svg += '</g>';
+  }
+  if (hasVo && voRange){
+    var vt = formTrendTicks(voRange, 3);
+    svg += '<g fill="#7a8296" font-size="9" font-family="inherit">';
+    for (var vi=0;vi<vt.length;vi++){
+      var vy = formTrendY(voRange, vt[vi], T, B);
+      if (vy==null) continue;
+      svg += '<text x="'+(R+4)+'" y="'+(vy+3).toFixed(1)+'" text-anchor="start">'+esc(tickLbl(vt[vi], 1))+'</text>';
+    }
+    svg += '</g>';
+  }
+  if (hasCad) svg += path(cads, cadRange, '#22d3ee', 0, !hasVo);
+  if (hasVo) svg += path(vos, voRange, '#a78bfa', 1, !hasCad);
+  var first = pts[0], last = pts[pts.length-1];
   svg += '<g fill="#7a8296" font-size="9" font-family="inherit">'+
-    '<text x="'+xs(0).toFixed(1)+'" y="94" text-anchor="start">'+esc(short(first.date))+'</text>'+
-    (pts.length>1?'<text x="'+xs(pts.length-1).toFixed(1)+'" y="94" text-anchor="end">'+esc(short(last.date))+'</text>':'')+
+    '<text x="'+xs(0).toFixed(1)+'" y="126" text-anchor="start">'+esc(short(first.date))+'</text>'+
+    (pts.length>1?'<text x="'+xs(pts.length-1).toFixed(1)+'" y="126" text-anchor="end">'+esc(short(last.date))+'</text>':'')+
     '</g></svg>';
-  return '<section class="card ftrend"><div class="chd"><div><div class="lbl">Form trend</div><div class="sub">Cadence and oscillation across runs</div></div></div>'+
+  var sub = hasCad && hasVo ? 'Cadence and oscillation across runs' : hasVo ? 'Vertical oscillation across runs' : 'Cadence across runs';
+  var leg = '';
+  if (hasCad) leg += '<span><i class="ln" style="background:#22d3ee"></i>Cadence spm</span>';
+  if (hasVo) leg += '<span><i class="ln" style="background:#a78bfa"></i>Oscillation cm</span>';
+  return '<section class="card ftrend"><div class="chd"><div><div class="lbl">Form trend</div><div class="sub">'+esc(sub)+'</div></div></div>'+
     '<div class="rchw">'+svg+'</div>'+
-    '<div class="pch-leg"><span><i class="ln" style="background:#22d3ee"></i>Cadence spm</span><span><i class="ln" style="background:#a78bfa"></i>Oscillation cm</span></div></section>';
+    '<div class="pch-leg">'+leg+'</div></section>';
 }
 
 function renderYearCard(){
@@ -1980,6 +2073,38 @@ function prefersReducedMotion(){
   catch(e){ return false; }
 }
 /* TABSWIPE-END */
+/* PULLREFRESH-BEGIN: pull-to-refresh helpers (v26; tested by dev/test-pull-refresh.js) */
+var PULL_THRESHOLD = 70;
+var PULL_LOCK_PX = 10;
+function pullAtTop(scrollTop){
+  return (scrollTop || 0) <= 0;
+}
+function pullAxisOk(dx, dy){
+  dx = Math.abs(+dx || 0); dy = +dy || 0;
+  return dy > 0 && dy > SWIPE_RATIO * dx;
+}
+function classifyTouch(g){
+  if (!g || g.ignore) return 'none';
+  var dx = g.endX - g.startX, dy = g.endY - g.startY;
+  if (Math.abs(dx) < PULL_LOCK_PX && Math.abs(dy) < PULL_LOCK_PX) return 'pending';
+  if (!g.edge && Math.abs(dx) > SWIPE_RATIO * Math.abs(dy)) return 'swipe';
+  if (pullAtTop(g.scrollTop) && pullAxisOk(dx, dy)) return 'pull';
+  return 'none';
+}
+function pullShouldRefresh(dy){
+  return (+dy || 0) >= PULL_THRESHOLD;
+}
+function pullSlotHeight(dy){
+  dy = Math.max(0, +dy || 0);
+  if (dy <= PULL_THRESHOLD) return Math.round(dy);
+  return PULL_THRESHOLD + Math.round((dy - PULL_THRESHOLD) * 0.35);
+}
+function pageScrollTop(){
+  try{
+    return window.pageYOffset || (document.documentElement && document.documentElement.scrollTop) || (document.body && document.body.scrollTop) || 0;
+  }catch(e){ return 0; }
+}
+/* PULLREFRESH-END */
 function showTab(name, keepScroll, swipeDir){
   if (name!=='body' && name!=='badges' && name!=='exercise') name = 'summary';
   state.tab = name;
@@ -2313,6 +2438,26 @@ window.__demoShowExercise = function(empty){
   return true;
 };
 
+window.__demoPull = function(dy){
+  try{ window.scrollTo(0, 0); }catch(e){}
+  if (dy == null) dy = 80;
+  setPullChrome('pull', '', dy);
+  return true;
+};
+
+window.__demoHideCadence = function(){
+  if (!state.data || !state.data.runs) return false;
+  state.data = Object.assign({}, state.data, {
+    runs: state.data.runs.map(function(r){
+      var o = {};
+      for (var k in r) if (Object.prototype.hasOwnProperty.call(r, k) && k!=='cadence_spm' && k!=='split_cadence') o[k]=r[k];
+      return o;
+    })
+  });
+  renderRuns();
+  return true;
+};
+
 $('save').addEventListener('click', function(){
   var url=$('url').value.trim(), key=$('key').value.trim();
   if (!url || !key){ showSetup('Paste both the web app URL and the key.'); return; }
@@ -2358,40 +2503,125 @@ if ($('tabbar')) $('tabbar').addEventListener('click', function(e){
   var b=e.target.closest('button[data-tab]');
   if (b) showTab(b.getAttribute('data-tab'));
 });
+
+/* pull-to-refresh UI (uses PULLREFRESH helpers) */
+var pullTimer = null;
+var pullLoading = false;
+function setPullSlot(px, dragging){
+  var slot = $('pullslot'); if (!slot) return;
+  slot.classList.toggle('drag', !!dragging);
+  slot.style.height = (px||0) + 'px';
+}
+function setPullChrome(mode, text, dy){
+  var el = $('pullind'); if (!el) return;
+  var lbl = $('pulllbl'), spin = $('pullspin');
+  el.classList.remove('on','spin','ok','err','armed');
+  if (!mode || mode==='idle'){
+    el.hidden = true;
+    if (spin) spin.style.transform = '';
+    if (lbl) lbl.textContent = 'Pull to refresh';
+    setPullSlot(0, false);
+    return;
+  }
+  el.hidden = false;
+  el.classList.add('on');
+  if (mode==='pull'){
+    if (pullTimer){ clearTimeout(pullTimer); pullTimer=null; }
+    var armed = pullShouldRefresh(dy);
+    if (armed) el.classList.add('armed');
+    if (lbl) lbl.textContent = armed ? 'Release to refresh' : 'Pull to refresh';
+    if (spin) spin.style.transform = 'rotate(' + Math.round(Math.max(0, +dy || 0) * 2.5) + 'deg)';
+    setPullSlot(Math.max(44, pullSlotHeight(dy)), true);
+  } else if (mode==='refreshing'){
+    el.classList.add('spin');
+    if (spin) spin.style.transform = '';
+    if (lbl) lbl.textContent = 'Updating…';
+    setPullSlot(56, false);
+  } else if (mode==='updated'){
+    el.classList.add('ok');
+    if (spin) spin.style.transform = '';
+    if (lbl) lbl.textContent = 'Updated';
+    setPullSlot(56, false);
+  } else if (mode==='error'){
+    el.classList.add('err');
+    if (spin) spin.style.transform = '';
+    if (lbl) lbl.textContent = text || 'Could not update';
+    setPullSlot(56, false);
+  }
+}
+function hidePullSoon(ms){
+  if (pullTimer) clearTimeout(pullTimer);
+  pullTimer = setTimeout(function(){ setPullChrome('idle'); pullTimer=null; }, ms||1400);
+}
+async function runPullRefresh(){
+  if (pullLoading) return;
+  pullLoading = true;
+  if (pullTimer){ clearTimeout(pullTimer); pullTimer=null; }
+  setPullChrome('refreshing');
+  var ok = false, err = '';
+  try { ok = await load(); }
+  catch (e) { ok = false; err = (e && e.message) || 'Could not update'; }
+  if (ok){ setPullChrome('updated'); hidePullSoon(1400); }
+  else {
+    var box = $('apperr');
+    var msg = err || (box && !box.classList.contains('hidden') && box.textContent) || 'Could not update';
+    setPullChrome('error', msg);
+    hidePullSoon(2800);
+  }
+  pullLoading = false;
+}
+
 (function bindTabSwipe(){
   var root = $('app');
   if (!root) return;
   var st = null;
   function pt(e){ return (e.changedTouches && e.changedTouches[0]) || (e.touches && e.touches[0]) || null; }
+  function sheetOpen(){ var s=$('sheet'); return !!(s && s.classList.contains('on')); }
+  function clearPullIfIdle(){ if (!pullLoading) setPullChrome('idle'); }
   root.addEventListener('touchstart', function(e){
     if (!e.touches || e.touches.length!==1){ st=null; return; }
     var t=pt(e); if (!t) return;
-    if (swipeFromEdge(t.clientX, window.innerWidth)){ st=null; return; }
     if (isSwipeIgnoreTarget(e.target)){ st=null; return; }
-    st={ x:t.clientX, y:t.clientY, locked:false };
+    if (sheetOpen()){ st=null; return; }
+    var edge = swipeFromEdge(t.clientX, window.innerWidth);
+    st={ x:t.clientX, y:t.clientY, locked:false, mode:null, edge:edge, scrollTop:pageScrollTop() };
   }, {passive:true});
   root.addEventListener('touchmove', function(e){
     if (!st) return;
     var t=pt(e); if (!t) return;
     var dx=t.clientX-st.x, dy=t.clientY-st.y;
     if (!st.locked){
-      if (Math.abs(dx)<10 && Math.abs(dy)<10) return;
-      if (Math.abs(dx)<=SWIPE_RATIO*Math.abs(dy)){ st=null; return; }
-      st.locked=true;
+      var kind = classifyTouch({ startX:st.x, startY:st.y, endX:t.clientX, endY:t.clientY, scrollTop:st.scrollTop, edge:st.edge, ignore:false });
+      if (kind==='pending') return;
+      if (kind==='swipe'){ st.locked=true; st.mode='swipe'; }
+      else if (kind==='pull' && !pullLoading){ st.locked=true; st.mode='pull'; }
+      else { st=null; clearPullIfIdle(); return; }
     }
-    if (st.locked && e.cancelable) e.preventDefault();
+    if (st.mode==='swipe' && e.cancelable) e.preventDefault();
+    if (st.mode==='pull'){
+      if (e.cancelable) e.preventDefault();
+      setPullChrome('pull', '', dy);
+    }
   }, {passive:false});
   function end(e){
     if (!st) return;
+    var mode=st.mode, sx=st.x, sy=st.y;
     var t=pt(e);
-    var sx=st.x, sy=st.y;
     st=null;
-    if (!t) return;
-    var next=swipeTabFromGesture({ startX:sx, startY:sy, endX:t.clientX, endY:t.clientY, width:window.innerWidth, tab:state.tab });
-    if (next) showTab(next, false, t.clientX<sx ? 1 : -1);
+    if (mode==='swipe'){
+      if (!t) return;
+      var next=swipeTabFromGesture({ startX:sx, startY:sy, endX:t.clientX, endY:t.clientY, width:window.innerWidth, tab:state.tab });
+      if (next) showTab(next, false, t.clientX<sx ? 1 : -1);
+      return;
+    }
+    if (mode==='pull'){
+      var dy = t ? (t.clientY - sy) : 0;
+      if (pullShouldRefresh(dy) && !pullLoading) runPullRefresh();
+      else clearPullIfIdle();
+    }
   }
   root.addEventListener('touchend', end, {passive:true});
-  root.addEventListener('touchcancel', function(){ st=null; }, {passive:true});
+  root.addEventListener('touchcancel', function(){ st=null; clearPullIfIdle(); }, {passive:true});
 })();
 bindScrub();
 bindInlineScrub();
