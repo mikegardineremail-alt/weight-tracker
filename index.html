@@ -64,6 +64,45 @@ h1{font-size:26px;font-weight:700;letter-spacing:-.02em;color:var(--txt);line-he
 .range button{position:relative;font-size:13.5px;font-weight:600;color:var(--mut);border:0;border-radius:99px;padding:4px 12px;background:rgba(255,255,255,.05)}
 .range button:after{content:"";position:absolute;inset:-10px -3px}
 .range button.sel{color:#a5f3fc;background:rgba(34,211,238,.13)}
+
+.ytd .hero{margin-top:6px;align-items:flex-end}
+.ytd .big{font-size:48px}
+.ytd .big sup{font-size:20px;top:7px}
+.ytd .runs{font-size:22px;font-weight:650;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.ytd .runs small{font-size:13.5px;font-weight:500;color:var(--mut);margin-left:3px}
+.months{display:flex;align-items:flex-end;gap:5px;height:56px;margin:14px 0 4px}
+.months .m{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:5px}
+.months .bar{width:100%;border-radius:3px 3px 1px 1px;background:rgba(255,255,255,.06);min-height:3px}
+.months .bar.on{background:var(--cool);box-shadow:0 0 10px color-mix(in srgb,var(--cool) 35%,transparent)}
+.months .bar.dim{background:color-mix(in srgb,var(--cool) 45%,transparent);min-height:4px}
+.months .ml{font-size:9.5px;letter-spacing:.04em;text-transform:uppercase;color:#7a8296}
+.months .m.on .ml{color:#a5f3fc;font-weight:650}
+.weekrow{display:flex;justify-content:space-between;align-items:center;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.weekrow .wl{font-size:12.5px;letter-spacing:.1em;text-transform:uppercase;color:#7a8296}
+.weekrow .wv{font-size:14.5px;font-weight:650;font-variant-numeric:tabular-nums}
+.weekrow .wv small{font-size:12.5px;font-weight:500;color:var(--mut);margin-left:4px}
+.dots{display:flex;gap:5px;margin-top:8px}
+.dots i{flex:1;height:8px;border-radius:4px;background:rgba(255,255,255,.06)}
+.dots i.on{background:var(--cool)}
+.dots i.sm{background:color-mix(in srgb,var(--cool) 45%,transparent)}
+.dlab{display:flex;justify-content:space-between;margin-top:4px;font-size:10px;color:#7a8296;font-variant-numeric:tabular-nums}
+.pbs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.pb{background:rgba(255,255,255,.03);border:1px solid var(--line);border-radius:12px;padding:8px 10px 9px}
+.pb .pl{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:#7a8296}
+.pb .pv{font-size:17px;font-weight:650;font-variant-numeric:tabular-nums;margin-top:3px;letter-spacing:-.02em}
+.pb .pv small{font-size:11.5px;color:var(--mut);font-weight:500;margin-left:2px}
+.pb .ps{font-size:11.5px;color:#7a8296;margin-top:2px}
+.rchw{position:relative;margin:2px -2px 0;-webkit-user-select:none;user-select:none}
+.rchw svg{display:block;width:100%;height:auto}
+.pch-leg{display:flex;gap:12px;margin-top:6px;font-size:11.5px;color:#7a8296;flex-wrap:wrap;align-items:center}
+.pch-leg i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px;vertical-align:1px;background:var(--cool)}
+.pch-leg i.ln{width:12px;height:2px;border-radius:1px;vertical-align:3px;background:var(--hot)}
+table.formkm{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;margin-top:4px}
+table.formkm th{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:#7a8296;font-weight:600;text-align:right;padding:4px 5px 6px}
+table.formkm th:first-child,table.formkm td:first-child{text-align:left}
+table.formkm td{font-size:13.5px;color:#dfe4f2;text-align:right;padding:6px 5px;border-top:1px solid rgba(255,255,255,.04);white-space:nowrap}
+.ftrend{margin-top:10px}
+
 .chw{position:relative;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:pan-y;margin:0 -4px}
 .chw.scrubbing{touch-action:none}
 .chw svg{display:block;width:100%;height:168px;touch-action:none}
@@ -157,7 +196,7 @@ button.impbtn .sp{width:16px;height:16px;border-radius:50%;border:2.5px solid rg
 .esplits .elegend .s{background:color-mix(in srgb,var(--warm) 55%,transparent)}
 .esplits .enone{font-size:14px;color:#737b90;line-height:1.45;padding:4px 0 2px}
 /* v23 heart rate + power */
-:root{--z1:#64748b;--z2:#22d3ee;--z3:#34d399;--z4:#fbbf24;--z5:#fb7185}
+:root{--z1:#4C9AFF;--z2:#2EE0C8;--z3:#C8F542;--z4:#FF9F0A;--z5:#FF4D8D}
 .erun .estats{gap:20px}
 .erun .estat .ev small{font-size:12.5px;font-weight:500;color:var(--mut);margin-left:2px}
 .erun .estat .ev.hr{color:#fecdd3}
@@ -181,6 +220,9 @@ button.impbtn .sp{width:16px;height:16px;border-radius:50%;border:2.5px solid rg
 .esplits .ft .fl{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:#7a8296;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .esplits .ft .fv{font-size:17px;font-weight:650;font-variant-numeric:tabular-nums;margin-top:3px;letter-spacing:-.02em;color:#eef2ff;white-space:nowrap}
 .esplits .ft .fv small{font-size:11.5px;color:var(--mut);font-weight:500;margin-left:2px}
+.esplits .ft .fv .trnd{font-size:12px;margin-left:5px;font-weight:700;vertical-align:2px}
+.esplits .ft .fv .trnd.ok{color:var(--ok)}
+.esplits .ft .fv .trnd.bad{color:var(--hot)}
 .esplits .ft .fn{font-size:11.5px;margin-top:2px;color:#7a8296;white-space:nowrap}
 .eempty{color:#737b90;font-size:15px;line-height:1.45;padding:22px 10px 16px;text-align:center}
 .eempty b{display:block;color:#cfd5e6;font-weight:650;font-size:16.5px;margin-bottom:8px}
@@ -230,6 +272,11 @@ label{display:block;font-size:12.5px;letter-spacing:.1em;text-transform:uppercas
 .hint{font-size:13.5px;color:#737b90;line-height:1.4;margin-top:16px}
 .errbox{background:rgba(251,113,133,.12);border:1px solid rgba(251,113,133,.35);color:#fecdd3;border-radius:14px;padding:12px 14px;font-size:14.5px;margin-bottom:14px;line-height:1.4}
 .hidden{display:none!important}
+@keyframes tabin{from{opacity:0;transform:translateX(var(--tab-dx,16px))}to{opacity:1;transform:none}}
+.tab-in{animation:tabin .2s ease-out}
+.tab-in.from-right{--tab-dx:20px}
+.tab-in.from-left{--tab-dx:-20px}
+@media (prefers-reduced-motion:reduce){.tab-in{animation:none}}
 .gear{width:44px;height:44px;border-radius:22px;background:rgba(255,255,255,.06);color:var(--mut);display:grid;place-items:center}
 .gear svg{width:20px;height:20px}
 .actions{display:flex;gap:8px}
@@ -297,6 +344,8 @@ label{display:block;font-size:12.5px;letter-spacing:.1em;text-transform:uppercas
       <div class="tile"><div class="tl" id="togolbl">to 85 kg</div><div class="tv" id="togo">—</div></div>
       <div class="tile"><div class="tl">at this pace</div><div class="tv" id="eta">—</div></div>
     </div>
+
+    <section class="card hidden" id="yearcard"></section>
 
     <section class="card" id="trend">
       <div class="chd">
@@ -417,7 +466,7 @@ label{display:block;font-size:12.5px;letter-spacing:.1em;text-transform:uppercas
 <script>
 (function(){
 'use strict';
-var APP_VERSION = 'v23';
+var APP_VERSION = 'v25';
 var LS_URL = 'wt_api_url';
 var LS_KEY = 'wt_api_key';
 var LS_RANGE = 'wt_range';
@@ -895,6 +944,7 @@ function render(){
   if ($('chweight')) $('chweight').classList.toggle('hidden', meta.key==='kg');
   redrawChart(state.scrub);
   updateReadout(hist, state.scrub || lastPointWith(hist, meta.key), !state.scrub);
+  renderYearCard();
   renderGoals();
   renderBadges();
   renderRuns();
@@ -1293,16 +1343,15 @@ function splitRows(splits){
   });
   return out;
 }
-/* RUNHR-BEGIN: heart rate + power display helpers (v23; tested by dev/test-run-display.js) */
-var RUN_HR_MAX_DEFAULT = 173;
-var RUN_ZONE_PCT = [0.6, 0.7, 0.8, 0.9];
+/* RUNHR-BEGIN: heart rate + power display helpers (v24; tested by dev/test-run-display.js) */
+var RUN_ZONE_BOUNDS = [131, 142, 153, 164]; // must match WeightRunRaw.HR_ZONE_BOUNDS (Watch)
 var RUN_ZONE_COLORS = ['var(--z1)','var(--z2)','var(--z3)','var(--z4)','var(--z5)'];
 function numOrNull(v){
   if (v==null || v==='') return null;
   var n = Number(v);
   return isFinite(n) ? n : null;
 }
-/** Zone floors [z2,z3,z4,z5] from the history payload's run_hr, else % of 173. */
+/** Zone floors [z2,z3,z4,z5] from the history payload's run_hr, else the Watch floors. */
 function runZoneBounds(data){
   var b = data && data.run_hr && data.run_hr.zone_bounds;
   if (b && b.length===4){
@@ -1310,8 +1359,7 @@ function runZoneBounds(data){
     for (var i=0;i<4;i++){ if (numOrNull(b[i])==null || (i && Number(b[i])<=Number(b[i-1]))) ok = false; }
     if (ok) return b.map(Number);
   }
-  var mx = numOrNull(data && data.run_hr && data.run_hr.max) || RUN_HR_MAX_DEFAULT;
-  return RUN_ZONE_PCT.map(function(p){ return Math.round(mx*p); });
+  return RUN_ZONE_BOUNDS.slice();
 }
 /** 0..4 for a bpm. */
 function runZoneOf(bpm, bounds){
@@ -1319,7 +1367,7 @@ function runZoneOf(bpm, bounds){
   for (var i=0;i<bounds.length;i++) if (bpm >= bounds[i]) z = i+1;
   return z;
 }
-/** "<104", "104–120", …, "156+". */
+/** "<131", "131–141", …, "164+". */
 function runZoneLabels(bounds){
   return [
     '<'+bounds[0],
@@ -1368,29 +1416,101 @@ function zoneRowsHtml(z, bounds){
       '<span class="zt">'+esc(fmtSplitTime(s))+'</span><span class="zb">'+esc(labels[i])+'</span></div>';
   }).join('')+'</div>';
 }
+/** Start as yyyyMMddHHmmss when the run has date/start or start_num. */
+function runStartNum(r){
+  if (r && r.start_num) return String(r.start_num);
+  var d = r && r.date ? String(r.date).replace(/-/g,'') : '';
+  var t = r && r.start ? String(r.start).replace(/\D/g,'') : '';
+  if (d.length >= 8) return d.slice(0,8) + (t + '000000').slice(0,6);
+  return '';
+}
+function addDaysIso(iso, days){
+  var p = String(iso || '').split('-');
+  if (p.length < 3 || !+p[0]) return '';
+  var t = Date.UTC(+p[0], +p[1]-1, +p[2]) + days * 86400000;
+  var x = new Date(t);
+  var y = x.getUTCFullYear(), m = x.getUTCMonth()+1, d = x.getUTCDate();
+  return y + '-' + (m<10?'0':'') + m + '-' + (d<10?'0':'') + d;
+}
+/** Rolling average of earlier runs in the last `days` days that have this metric. This run is excluded. */
+var FORM_TREND_DAYS = 30;
+var FORM_TREND = {
+  hr_recovery_1m: { better: 1, eps: 1 },
+  running_power_w: { better: 1, eps: 3 },
+  hr_avg: { better: -1, eps: 1 },
+  stride_length_m: { better: 1, eps: 0.01 },
+  ground_contact_ms: { better: -1, eps: 5 },
+  vertical_oscillation_cm: { better: -1, eps: 0.1 }
+};
+function formTrendAvg(runs, current, key, days){
+  days = days == null ? FORM_TREND_DAYS : days;
+  if (!current || !runs || !runs.length) return null;
+  var curN = runStartNum(current);
+  var curDate = current.date ? String(current.date) : (curN ? curN.slice(0,4)+'-'+curN.slice(4,6)+'-'+curN.slice(6,8) : '');
+  if (!curDate) return null;
+  var from = addDaysIso(curDate, -days);
+  var sum = 0, n = 0;
+  for (var i = 0; i < runs.length; i++){
+    var r = runs[i];
+    if (r === current) continue;
+    var nS = runStartNum(r);
+    if (curN && nS && nS >= curN) continue;
+    var rd = r.date ? String(r.date) : (nS ? nS.slice(0,4)+'-'+nS.slice(4,6)+'-'+nS.slice(6,8) : '');
+    if (!rd || rd < from) continue;
+    var v = key === 'running_power_w' ? runPower(r) : numOrNull(r[key]);
+    if (v == null) continue;
+    sum += v; n++;
+  }
+  return n ? sum / n : null;
+}
+function formTrend(runs, current, key){
+  var spec = FORM_TREND[key];
+  if (!spec) return null;
+  var v = key === 'running_power_w' ? runPower(current) : numOrNull(current && current[key]);
+  if (v == null) return null;
+  var avg = formTrendAvg(runs, current, key);
+  if (avg == null) return null;
+  var d = v - avg;
+  if (Math.abs(d) < spec.eps) return null;
+  var up = d > 0;
+  var good = up ? spec.better > 0 : spec.better < 0;
+  return { dir: up ? 'up' : 'down', good: good };
+}
+function formTrendHtml(t){
+  if (!t) return '';
+  var arrow = t.dir === 'up' ? '\u25B2' : '\u25BC';
+  var label = (t.dir === 'up' ? 'up' : 'down') + ', ' + (t.good ? 'better' : 'worse') + ' than 30-day average';
+  return '<span class="trnd '+(t.good?'ok':'bad')+'" aria-label="'+esc(label)+'">'+arrow+'</span>';
+}
 /** Small tiles for whatever form data the run has; '' when none. */
-function formTilesHtml(r){
+function formTilesHtml(r, runs){
   var tiles = [];
-  function add(label, v, unit, note){
-    tiles.push('<div class="ft"><div class="fl">'+esc(label)+'</div><div class="fv">'+esc(v)+'<small>'+esc(unit)+'</small></div>'+
+  function add(label, v, unit, note, trend){
+    tiles.push('<div class="ft"><div class="fl">'+esc(label)+'</div><div class="fv">'+esc(v)+'<small>'+esc(unit)+'</small>'+(trend||'')+'</div>'+
       (note ? '<div class="fn">'+esc(note)+'</div>' : '')+'</div>');
   }
+  var rec = numOrNull(r.hr_recovery_1m), post = numOrNull(r.hr_post_1m);
+  if (rec != null && post != null){
+    var recStr = (rec > 0 ? '\u2212' : rec < 0 ? '+' : '') + String(Math.abs(Math.round(rec)));
+    add('Recovery', recStr, 'bpm', 'in 1 min \u00b7 HR ' + Math.round(post), formTrendHtml(formTrend(runs, r, 'hr_recovery_1m')));
+  }
   var p = runPower(r);
-  if (p != null) add('Power', String(Math.round(p)), 'W', 'avg');
+  if (p != null) add('Power', String(Math.round(p)), 'W', 'avg', formTrendHtml(formTrend(runs, r, 'running_power_w')));
   var mx = numOrNull(r.hr_max), mn = numOrNull(r.hr_min);
   if (mx != null) add('Max HR', String(Math.round(mx)), 'bpm', '');
   if (mn != null) add('Min HR', String(Math.round(mn)), 'bpm', 'after 1st min');
   var cad = numOrNull(r.cadence_spm);
-  if (cad != null) add('Cadence', String(Math.round(cad)), 'spm', '');
+  if (cad != null) add('Cadence', String(Math.round(cad)), 'spm', 'from steps');
   var st = numOrNull(r.stride_length_m);
-  if (st != null) add('Stride', st.toFixed(2), 'm', '');
+  if (st != null) add('Stride', st.toFixed(2), 'm', '', formTrendHtml(formTrend(runs, r, 'stride_length_m')));
   var gc = numOrNull(r.ground_contact_ms);
-  if (gc != null) add('Ground', String(Math.round(gc)), 'ms', '');
+  if (gc != null) add('Contact', String(Math.round(gc)), 'ms', '', formTrendHtml(formTrend(runs, r, 'ground_contact_ms')));
   var vo = numOrNull(r.vertical_oscillation_cm);
-  if (vo != null) add('Vert osc', vo.toFixed(1), 'cm', '');
+  if (vo != null) add('Vert osc', vo.toFixed(1), 'cm', '', formTrendHtml(formTrend(runs, r, 'vertical_oscillation_cm')));
   if (!tiles.length) return '';
   return '<div class="esec"><div class="esh"><span class="t">Running form</span></div><div class="eform">'+tiles.join('')+'</div></div>';
 }
+
 function hrSectionHtml(r, bounds){
   if (!runHasHr(r)) return '';
   var z = runZones(r);
@@ -1401,12 +1521,324 @@ function hrSectionHtml(r, bounds){
     (z ? zoneRowsHtml(z, bounds) : '<div class="enone">No zone times for this run yet.</div>')+'</div>';
 }
 /* RUNHR-END */
-function splitTableHtml(r, bounds){
+
+/* RUNXTRA-BEGIN: YTD card, pace+HR chart, form table/trend (v25; tested by dev/test-run-display.js) */
+var YTD_MIN_KM = 0.5;
+var YTD_MONTHS = ['J','F','M','A','M','J','J','A','S','O','N','D'];
+function runDateIso(r){
+  if (r && r.date && /^\d{4}-\d{2}-\d{2}$/.test(String(r.date))) return String(r.date);
+  var n = runStartNum(r);
+  if (n && n.length >= 8) return n.slice(0,4)+'-'+n.slice(4,6)+'-'+n.slice(6,8);
+  return '';
+}
+function mondayOnOrBefore(iso){
+  var p = String(iso||'').split('-').map(Number);
+  if (p.length < 3 || !p[0]) return '';
+  var dow = new Date(Date.UTC(p[0], p[1]-1, p[2])).getUTCDay(); // 0 Sun
+  var back = dow === 0 ? 6 : dow - 1;
+  return addDaysIso(iso, -back);
+}
+function fmtKmSmart(km){
+  if (km==null || !isFinite(Number(km))) return '—';
+  var n = Number(km);
+  if (n >= 100) return String(Math.round(n));
+  return n < 1 ? n.toFixed(3) : n.toFixed(2);
+}
+/** Year-to-date stats as of `today` (yyyy-MM-dd, Perth). Fastest km ignores runs under 0.5 km. */
+function yearRunStats(runs, today){
+  today = today || perthToday();
+  var year = +String(today).slice(0,4);
+  var out = {
+    year: year, km: 0, count: 0, months: [0,0,0,0,0,0,0,0,0,0,0,0],
+    weekKm: 0, weekCount: 0, week: [0,0,0,0,0,0,0],
+    weekStart: '', weekEnd: '',
+    longest: null, fastest: null
+  };
+  var mon = mondayOnOrBefore(today);
+  out.weekStart = mon;
+  out.weekEnd = addDaysIso(mon, 6);
+  if (!runs || !runs.length) return out;
+  for (var i = 0; i < runs.length; i++){
+    var r = runs[i];
+    var d = runDateIso(r);
+    if (!d || +d.slice(0,4) !== year || d > today) continue;
+    var km = numOrNull(r.distance_km);
+    if (km==null || km < 0) km = 0;
+    out.km += km;
+    out.count++;
+    out.months[+d.slice(5,7) - 1] += km;
+    if (d >= mon && d <= out.weekEnd){
+      out.weekKm += km;
+      out.weekCount++;
+      var idx = daysBetween(mon, d);
+      if (idx >= 0 && idx < 7) out.week[idx] += km;
+    }
+    if (km > 0 && (!out.longest || km > out.longest.km)){
+      out.longest = { km: km, date: d, run: r };
+    }
+    if (km >= YTD_MIN_KM){
+      var rows = splitRows(r.splits);
+      var whole = rows.filter(function(x){ return !x.partial; });
+      var pool = whole.length ? whole : [];
+      for (var s = 0; s < pool.length; s++){
+        var pace = pool[s].pace;
+        if (!out.fastest || pace < out.fastest.pace){
+          out.fastest = { pace: pace, km: pool[s].km, date: d, run: r };
+        }
+      }
+    }
+  }
+  out.km = Math.round(out.km * 1000) / 1000;
+  out.weekKm = Math.round(out.weekKm * 1000) / 1000;
+  return out;
+}
+function yearCardHtml(stats){
+  if (!stats || !stats.count) return '';
+  var mx = 0;
+  for (var i=0;i<12;i++) if (stats.months[i] > mx) mx = stats.months[i];
+  var bars = '';
+  for (i=0;i<12;i++){
+    var v = stats.months[i];
+    var on = v > 0;
+    var h = mx > 0 && on ? Math.max(6, Math.round(44 * v / mx)) : 3;
+    var cls = !on ? '' : (v < mx * 0.15 ? ' dim' : ' on');
+    bars += '<div class="m'+(on?' on':'')+'"><div class="bar'+cls+'" style="height:'+h+'px"></div><div class="ml">'+YTD_MONTHS[i]+'</div></div>';
+  }
+  var dots = '';
+  for (i=0;i<7;i++){
+    var w = stats.week[i] || 0;
+    dots += '<i class="'+(w>0 ? (w < 0.5 ? 'sm' : 'on') : '')+'"></i>';
+  }
+  function shortDate(iso){
+    if (!iso) return '';
+    var p = iso.split('-').map(Number);
+    var months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    return p[2]+' '+months[p[1]-1];
+  }
+  var longHtml = stats.longest
+    ? '<div class="pb"><div class="pl">Longest</div><div class="pv">'+esc(fmtKmSmart(stats.longest.km))+'<small>km</small></div><div class="ps">'+esc(shortDate(stats.longest.date))+'</div></div>'
+    : '';
+  var fastHtml = stats.fastest
+    ? '<div class="pb"><div class="pl">Fastest km</div><div class="pv">'+esc(fmtSplitTime(stats.fastest.pace))+'</div><div class="ps">km '+esc(String(stats.fastest.km))+' · '+esc(shortDate(stats.fastest.date))+'</div></div>'
+    : '';
+  var monLbl = shortDate(stats.weekStart);
+  var sunLbl = shortDate(stats.weekEnd);
+  return '<div class="ytd"><div class="chd"><div><div class="lbl">This year</div><div class="sub">'+esc(String(stats.year))+' · from your runs</div></div></div>'+
+    '<div class="hero"><div class="big sm">'+esc(fmtKmSmart(stats.km))+'<sup>km</sup></div>'+
+    '<div class="side"><div class="runs">'+stats.count+'<small>'+(stats.count===1?'run':'runs')+'</small></div></div></div>'+
+    '<div class="months" aria-hidden="true">'+bars+'</div>'+
+    '<div class="weekrow"><div class="wl">This week</div><div class="wv">'+esc(fmtKmSmart(stats.weekKm))+' km<small>'+stats.weekCount+' '+(stats.weekCount===1?'run':'runs')+'</small></div></div>'+
+    '<div class="dots" aria-hidden="true">'+dots+'</div>'+
+    '<div class="dlab"><span>'+esc(monLbl)+'</span><span>'+esc(sunLbl)+'</span></div>'+
+    '<div class="pbs">'+longHtml+fastHtml+'</div></div>';
+}
+
+function runHasForm(r){
+  if (!r) return false;
+  return numOrNull(r.cadence_spm)!=null || numOrNull(r.stride_length_m)!=null ||
+    numOrNull(r.ground_contact_ms)!=null || numOrNull(r.vertical_oscillation_cm)!=null ||
+    (r.split_cadence && r.split_cadence.length) || (r.split_stride && r.split_stride.length) ||
+    (r.split_vo && r.split_vo.length) || (r.split_gct && r.split_gct.length);
+}
+
+/** Pace bars + optional HR line. rows from splitRows. */
+function paceHrChartSvg(rows, splitHr, bounds){
+  if (!rows || !rows.length) return '';
+  bounds = bounds || RUN_ZONE_BOUNDS.slice();
+  var W = 338, H = 168, L = 36, R = 304, T = 8, B = 156;
+  var plotW = R - L, plotH = B - T;
+  var paces = rows.map(function(x){ return x.pace; });
+  var lo = Math.min.apply(null, paces), hi = Math.max.apply(null, paces);
+  var pad = Math.max(8, (hi - lo) * 0.6, 10);
+  var pMin = lo - pad, pMax = hi + pad; // seconds / km; inverted y (faster = higher)
+  function yPace(p){ return T + (p - pMin) / (pMax - pMin) * plotH; }
+  function yHr(h){
+    var loH = 120, hiH = 165;
+    if (bounds && bounds.length===4){ loH = Math.max(90, bounds[0] - 20); hiH = bounds[3] + 8; }
+    return T + (hiH - h) / (hiH - loH) * plotH;
+  }
+  var hasHr = !!(splitHr && splitHr.some(function(v){ return v!=null; }));
+  var totalKm = rows[rows.length-1].km;
+  if (!(totalKm > 0)) totalKm = rows.length;
+  var svg = '<svg class="chart" viewBox="0 0 '+W+' '+H+'" width="'+W+'" height="'+H+'" role="img" aria-label="Pace'+(hasHr?' and heart rate':'')+' by kilometre">';
+  if (hasHr){
+    var bands = [90, bounds[0], bounds[1], bounds[2], bounds[3], 200];
+    var cols = ['#64748b','#22d3ee','#34d399','#fbbf24','#fb7185'];
+    // Use Watch colours from CSS vars via RUN_ZONE_COLORS
+    for (var z=0; z<5; z++){
+      var y1 = yHr(bands[z+1]), y0 = yHr(bands[z]);
+      var top = Math.max(T, Math.min(y1, y0)), bot = Math.min(B, Math.max(y1, y0));
+      if (bot > top) svg += '<rect x="'+L+'" y="'+top.toFixed(1)+'" width="'+plotW+'" height="'+(bot-top).toFixed(1)+'" fill="'+['#4C9AFF','#2EE0C8','#C8F542','#FF9F0A','#FF4D8D'][z]+'" opacity=".07"/>';
+    }
+  }
+  svg += '<g stroke="rgba(255,255,255,.06)" stroke-width="1">'+
+    '<line x1="'+L+'" y1="'+T+'" x2="'+R+'" y2="'+T+'"/>'+
+    '<line x1="'+L+'" y1="'+(T+plotH/2)+'" x2="'+R+'" y2="'+(T+plotH/2)+'"/>'+
+    '<line x1="'+L+'" y1="'+B+'" x2="'+R+'" y2="'+B+'"/></g>';
+  svg += '<g fill="#7a8296" font-size="9" font-family="inherit">'+
+    '<text x="'+(L-4)+'" y="'+(T+3)+'" text-anchor="end">'+esc(fmtSplitTime(pMin))+'</text>'+
+    '<text x="'+(L-4)+'" y="'+(T+plotH/2+3)+'" text-anchor="end">'+esc(fmtSplitTime((pMin+pMax)/2))+'</text>'+
+    '<text x="'+(L-4)+'" y="'+(B+3)+'" text-anchor="end">'+esc(fmtSplitTime(pMax))+'</text></g>';
+  if (hasHr){
+    var loH = Math.max(90, bounds[0] - 20), hiH = bounds[3] + 8;
+    svg += '<g fill="#7a8296" font-size="9" font-family="inherit">'+
+      '<text x="'+(R+4)+'" y="'+(T+3)+'">'+Math.round(hiH)+'</text>'+
+      '<text x="'+(R+4)+'" y="'+(B+3)+'">'+Math.round(loH)+'</text></g>';
+  }
+  var prev = 0;
+  var pts = [];
+  for (var i=0;i<rows.length;i++){
+    var row = rows[i];
+    var a = prev, b = row.km;
+    var mid = (a+b)/2;
+    var x = L + (mid/totalKm)*plotW;
+    var bw = Math.max(18, Math.min(44, (b-a)/totalKm*plotW*0.7));
+    var y = yPace(row.pace);
+    var h = Math.max(4, B - y);
+    svg += '<rect x="'+(x-bw/2).toFixed(1)+'" y="'+y.toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+h.toFixed(1)+'" rx="5" fill="#22d3ee" opacity="'+(row===rows[0] && rows.length===1 ? '.55' : (h> (B-yPace(lo))*0.9 ? '.62' : '.4'))+'"/>';
+    if (hasHr && splitHr[i]!=null) pts.push({ x:x, y:yHr(splitHr[i]), v:splitHr[i] });
+    prev = b;
+  }
+  if (pts.length){
+    var d = pts.map(function(p,i){ return (i?'L':'M')+p.x.toFixed(1)+' '+p.y.toFixed(1); }).join(' ');
+    svg += '<path d="'+d+'" fill="none" stroke="#fb7185" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>';
+    for (i=0;i<pts.length;i++){
+      svg += '<circle cx="'+pts[i].x.toFixed(1)+'" cy="'+pts[i].y.toFixed(1)+'" r="4.2" fill="#07090f" stroke="#fb7185" stroke-width="2"/>';
+      var ly = pts[i].y - 10;
+      if (ly < T+8) ly = pts[i].y + 16;
+      svg += '<text x="'+pts[i].x.toFixed(1)+'" y="'+ly.toFixed(1)+'" text-anchor="middle" fill="#fecdd3" font-size="9.5" font-weight="650" font-family="inherit">'+pts[i].v+'</text>';
+    }
+  }
+  prev = 0;
+  svg += '<g fill="#7a8296" font-size="10" font-family="inherit">';
+  for (i=0;i<rows.length;i++){
+    var mid2 = (prev+rows[i].km)/2;
+    var xx = L + (mid2/totalKm)*plotW;
+    var lab = rows[i].partial ? rows[i].km.toFixed(2).replace(/0+$/,'').replace(/\.$/,'') : String(rows[i].km);
+    svg += '<text x="'+xx.toFixed(1)+'" y="166" text-anchor="middle">'+esc(lab)+'</text>';
+    prev = rows[i].km;
+  }
+  svg += '</g></svg>';
+  return svg;
+}
+function paceHrChartHtml(r, bounds){
+  var rows = splitRows(r && r.splits);
+  if (!rows.length) return '';
+  var shr = runSplitHr(r, rows.length);
+  var svg = paceHrChartSvg(rows, shr, bounds);
+  if (!svg) return '';
+  return '<div class="esec"><div class="esh"><span class="t">Pace + heart rate</span><span class="r">taller bar = faster</span></div>'+
+    '<div class="rchw">'+svg+'</div>'+
+    '<div class="pch-leg"><span><i></i>Pace</span>'+(shr?'<span><i class="ln"></i>Heart rate</span>':'')+'</div></div>';
+}
+
+function formKmTableHtml(r){
+  var rows = splitRows(r && r.splits);
+  if (!rows.length) return '';
+  function col(arr){
+    if (!arr || !arr.length || arr.length !== rows.length) return null;
+    var any = false, out = [];
+    for (var i=0;i<arr.length;i++){ var n = numOrNull(arr[i]); if (n!=null) any = true; out.push(n); }
+    return any ? out : null;
+  }
+  var cad = col(r.split_cadence), st = col(r.split_stride), vo = col(r.split_vo), gc = col(r.split_gct);
+  if (!cad && !st && !vo && !gc) return '';
+  function cell(v, digits){
+    if (v==null) return '—';
+    if (digits==null) return String(Math.round(v));
+    return Number(v).toFixed(digits);
+  }
+  var head = '<tr><th>Km</th><th>Pace</th>'+(cad?'<th>Cad</th>':'')+(st?'<th>Stride</th>':'')+(vo?'<th>VO</th>':'')+(gc?'<th>GCT</th>':'')+'</tr>';
+  var body = rows.map(function(x,i){
+    var kmLbl = x.partial ? x.km.toFixed(2) : String(x.km);
+    return '<tr><td>'+esc(kmLbl)+'</td><td>'+esc(fmtSplitTime(x.pace))+'</td>'+
+      (cad?'<td>'+esc(cell(cad[i]))+'</td>':'')+
+      (st?'<td>'+esc(cell(st[i], 2))+'</td>':'')+
+      (vo?'<td>'+esc(cell(vo[i], 1))+'</td>':'')+
+      (gc?'<td>'+esc(cell(gc[i]))+'</td>':'')+'</tr>';
+  }).join('');
+  return '<div class="esec"><div class="esh"><span class="t">Per kilometre</span><span class="r">form</span></div>'+
+    '<table class="formkm"><thead>'+head+'</thead><tbody>'+body+'</tbody></table></div>';
+}
+
+function formTrendCardHtml(runs){
+  if (!runs || !runs.length) return '';
+  var pts = [];
+  for (var i=0;i<runs.length;i++){
+    var r = runs[i];
+    if (!runHasForm(r)) continue;
+    var d = runDateIso(r);
+    pts.push({
+      date: d,
+      start: runStartNum(r),
+      cad: numOrNull(r.cadence_spm),
+      vo: numOrNull(r.vertical_oscillation_cm)
+    });
+  }
+  if (pts.length < 1) return '';
+  pts.sort(function(a,b){ return String(a.start||a.date).localeCompare(String(b.start||b.date)); });
+  var W=338, H=96, L=8, R=330, T=16, B=80;
+  function xs(i){ return pts.length===1 ? (L+R)/2 : L + i*(R-L)/(pts.length-1); }
+  function yOf(vals, v){
+    var nums = vals.filter(function(x){ return x!=null; });
+    if (!nums.length || v==null) return null;
+    var lo = Math.min.apply(null, nums), hi = Math.max.apply(null, nums);
+    if (hi===lo) return (T+B)/2;
+    var pad = (hi-lo)*0.2 || 1;
+    lo -= pad; hi += pad;
+    return T + (hi-v)/(hi-lo)*(B-T);
+  }
+  var cads = pts.map(function(p){ return p.cad; });
+  var vos = pts.map(function(p){ return p.vo; });
+  function path(vals, color){
+    var d = '', first = true, dots = '';
+    for (var i=0;i<pts.length;i++){
+      var y = yOf(vals, vals[i]);
+      if (y==null) continue;
+      var x = xs(i);
+      d += (first?'M':'L')+x.toFixed(1)+' '+y.toFixed(1);
+      first = false;
+      dots += '<circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="3.5" fill="'+color+'"/>';
+    }
+    if (!d) return '';
+    return '<path d="'+d+'" fill="none" stroke="'+color+'" stroke-width="2" stroke-linecap="round"/>'+dots;
+  }
+  var svg = '<svg class="chart" viewBox="0 0 '+W+' '+H+'" width="'+W+'" height="'+H+'">'+
+    '<g stroke="rgba(255,255,255,.06)" stroke-width="1"><line x1="'+L+'" y1="'+T+'" x2="'+R+'" y2="'+T+'"/><line x1="'+L+'" y1="'+(T+B)/2+'" x2="'+R+'" y2="'+(T+B)/2+'"/><line x1="'+L+'" y1="'+B+'" x2="'+R+'" y2="'+B+'"/></g>'+
+    path(cads,'#22d3ee')+path(vos,'#a78bfa');
+  var first = pts[0], last = pts[pts.length-1];
+  function short(iso){
+    if (!iso) return '';
+    var p = iso.split('-').map(Number);
+    var months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    return p[2]+' '+months[p[1]-1];
+  }
+  svg += '<g fill="#7a8296" font-size="9" font-family="inherit">'+
+    '<text x="'+xs(0).toFixed(1)+'" y="94" text-anchor="start">'+esc(short(first.date))+'</text>'+
+    (pts.length>1?'<text x="'+xs(pts.length-1).toFixed(1)+'" y="94" text-anchor="end">'+esc(short(last.date))+'</text>':'')+
+    '</g></svg>';
+  return '<section class="card ftrend"><div class="chd"><div><div class="lbl">Form trend</div><div class="sub">Cadence and oscillation across runs</div></div></div>'+
+    '<div class="rchw">'+svg+'</div>'+
+    '<div class="pch-leg"><span><i class="ln" style="background:#22d3ee"></i>Cadence spm</span><span><i class="ln" style="background:#a78bfa"></i>Oscillation cm</span></div></section>';
+}
+
+function renderYearCard(){
+  var box = $('yearcard');
+  if (!box) return;
+  var runs = (state.data && state.data.runs) || [];
+  var html = yearCardHtml(yearRunStats(runs, perthToday()));
+  box.innerHTML = html;
+  box.classList.toggle('hidden', !html);
+}
+/* RUNXTRA-END */
+
+function splitTableHtml(r, bounds, runs){
   var rows = splitRows(r.splits);
   bounds = bounds || runZoneBounds(null);
-  var extra = hrSectionHtml(r, bounds) + formTilesHtml(r);
+  var chart = paceHrChartHtml(r, bounds);
+  var extra = hrSectionHtml(r, bounds) + formTilesHtml(r, runs) + formKmTableHtml(r);
   if (!rows.length){
-    return '<div class="enone">No splits for this run yet. They are added the next time the run is sent from the shortcut.</div>' + extra;
+    return '<div class="enone">No splits for this run yet. They are added the next time the run is sent from the shortcut.</div>' + chart + extra;
   }
   var shr = runSplitHr(r, rows.length);
   // Fastest / slowest over whole km; a short last bit only counts if there are no whole km to compare.
@@ -1432,7 +1864,7 @@ function splitTableHtml(r, bounds){
       '</tr>';
   }).join('');
   var legend = (fast || slow || shr) ? '<div class="elegend">'+(fast?'<span><i class="f"></i>Fastest km</span>':'')+(slow?'<span><i class="s"></i>Slowest km</span>':'')+(shr?'<span>● HR zone</span>':'')+'</div>' : '';
-  return '<table><thead><tr><th>Km</th><th>Time</th><th>Pace</th>'+(shr?'<th>HR</th>':'')+'</tr></thead><tbody>'+body+'</tbody></table>'+legend+extra;
+  return chart+'<table><thead><tr><th>Km</th><th>Time</th><th>Pace</th>'+(shr?'<th>HR</th>':'')+'</tr></thead><tbody>'+body+'</tbody></table>'+legend+extra;
 }
 function renderRuns(){
   var box=$('runsbody'), sub=$('runsub');
@@ -1448,7 +1880,7 @@ function renderRuns(){
   var bounds = runZoneBounds(state.data);
   box.innerHTML = runs.map(function(r, i){
     var hasHr = runHasHr(r), z = hasHr ? runZones(r) : null;
-    var more = hasHr || runPower(r) != null;
+    var more = hasHr || runPower(r) != null || runHasForm(r) || numOrNull(r.hr_recovery_1m)!=null;
     var when = esc(formatRunDate(r)) + (r.start ? ' · '+esc(formatRunClock(r.start)) : '');
     var key = runKey(r), open = !!openRuns[key];
     return '<article class="erun'+(open?' open':'')+'" data-run="'+esc(key)+'">'+
@@ -1463,9 +1895,9 @@ function renderRuns(){
       '</div>'+
       zoneStripHtml(z)+
       '</div>'+
-      '<div class="esplits" id="esp-'+i+'">'+splitTableHtml(r, bounds)+'</div>'+
+      '<div class="esplits" id="esp-'+i+'">'+splitTableHtml(r, bounds, runs)+'</div>'+
     '</article>';
-  }).join('');
+  }).join('') + formTrendCardHtml(runs);
 }
 function toggleRun(head){
   var art = head && head.closest('.erun');
@@ -1488,7 +1920,67 @@ if ($('runsbody')){
   });
 }
 
-function showTab(name, keepScroll){
+/* TABSWIPE-BEGIN: tab swipe helpers (v24; tested by dev/test-tab-swipe.js) */
+var TAB_ORDER = ['summary','body','exercise','badges'];
+var SWIPE_MIN_DX = 60;
+var SWIPE_RATIO = 1.5;
+var SWIPE_EDGE_PX = 20;
+function tabStep(name, dir){
+  var i = TAB_ORDER.indexOf(name);
+  if (i < 0) i = 0;
+  var n = i + dir;
+  if (n < 0 || n >= TAB_ORDER.length) return null;
+  return TAB_ORDER[n];
+}
+function swipeFromEdge(startX, width, edge){
+  edge = edge == null ? SWIPE_EDGE_PX : edge;
+  width = +width || 0;
+  return startX < edge || (width && startX > width - edge);
+}
+function swipeAxisOk(dx, dy){
+  dx = Math.abs(dx); dy = Math.abs(dy);
+  return dx >= SWIPE_MIN_DX && dx > SWIPE_RATIO * dy;
+}
+function swipeTabFromGesture(g){
+  if (!g || g.ignore) return null;
+  if (swipeFromEdge(g.startX, g.width)) return null;
+  var dx = g.endX - g.startX, dy = g.endY - g.startY;
+  if (!swipeAxisOk(dx, dy)) return null;
+  return tabStep(g.tab, dx < 0 ? 1 : -1);
+}
+function isHScrollable(el){
+  if (!el || el.nodeType !== 1) return false;
+  var cs;
+  try{
+    var win = el.ownerDocument && el.ownerDocument.defaultView;
+    cs = win && win.getComputedStyle && win.getComputedStyle(el);
+  }catch(e){ cs = null; }
+  if (!cs) return false;
+  var ox = cs.overflowX;
+  return (ox==='auto' || ox==='scroll' || ox==='overlay') && el.scrollWidth > el.clientWidth + 1;
+}
+function isSwipeIgnoreTarget(el){
+  while (el && el.nodeType === 1){
+    var tag = (el.tagName || '').toLowerCase();
+    if (tag==='input' || tag==='textarea' || tag==='select' || tag==='option') return true;
+    if (el.isContentEditable) return true;
+    var role = el.getAttribute && (el.getAttribute('role') || '');
+    if (role==='slider' || role==='scrollbar') return true;
+    var typ = ((el.getAttribute && el.getAttribute('type')) || el.type || '').toLowerCase();
+    if (typ==='range') return true;
+    if (el.classList && (el.classList.contains('chw') || el.classList.contains('gchw') || el.classList.contains('rchw'))) return true;
+    if (el.id==='chw') return true;
+    if (isHScrollable(el)) return true;
+    el = el.parentElement || el.parentNode;
+  }
+  return false;
+}
+function prefersReducedMotion(){
+  try{ return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); }
+  catch(e){ return false; }
+}
+/* TABSWIPE-END */
+function showTab(name, keepScroll, swipeDir){
   if (name!=='body' && name!=='badges' && name!=='exercise') name = 'summary';
   state.tab = name;
   try{ localStorage.setItem(LS_TAB, name); }catch(e){}
@@ -1497,6 +1989,14 @@ function showTab(name, keepScroll){
   if (bd) bd.classList.toggle('hidden', name!=='body');
   if (bg) bg.classList.toggle('hidden', name!=='badges');
   if (ex) ex.classList.toggle('hidden', name!=='exercise');
+  var panel = name==='body'?bd:name==='badges'?bg:name==='exercise'?ex:sm;
+  if (panel){
+    panel.classList.remove('tab-in','from-left','from-right');
+    if (swipeDir && !prefersReducedMotion()){
+      void panel.offsetWidth;
+      panel.classList.add('tab-in', swipeDir>0?'from-right':'from-left');
+    }
+  }
   ['summary','body','exercise','badges'].forEach(function(t){
     var b=$('tabbtn-'+t); if(!b) return;
     var on = t===name;
@@ -1858,6 +2358,41 @@ if ($('tabbar')) $('tabbar').addEventListener('click', function(e){
   var b=e.target.closest('button[data-tab]');
   if (b) showTab(b.getAttribute('data-tab'));
 });
+(function bindTabSwipe(){
+  var root = $('app');
+  if (!root) return;
+  var st = null;
+  function pt(e){ return (e.changedTouches && e.changedTouches[0]) || (e.touches && e.touches[0]) || null; }
+  root.addEventListener('touchstart', function(e){
+    if (!e.touches || e.touches.length!==1){ st=null; return; }
+    var t=pt(e); if (!t) return;
+    if (swipeFromEdge(t.clientX, window.innerWidth)){ st=null; return; }
+    if (isSwipeIgnoreTarget(e.target)){ st=null; return; }
+    st={ x:t.clientX, y:t.clientY, locked:false };
+  }, {passive:true});
+  root.addEventListener('touchmove', function(e){
+    if (!st) return;
+    var t=pt(e); if (!t) return;
+    var dx=t.clientX-st.x, dy=t.clientY-st.y;
+    if (!st.locked){
+      if (Math.abs(dx)<10 && Math.abs(dy)<10) return;
+      if (Math.abs(dx)<=SWIPE_RATIO*Math.abs(dy)){ st=null; return; }
+      st.locked=true;
+    }
+    if (st.locked && e.cancelable) e.preventDefault();
+  }, {passive:false});
+  function end(e){
+    if (!st) return;
+    var t=pt(e);
+    var sx=st.x, sy=st.y;
+    st=null;
+    if (!t) return;
+    var next=swipeTabFromGesture({ startX:sx, startY:sy, endX:t.clientX, endY:t.clientY, width:window.innerWidth, tab:state.tab });
+    if (next) showTab(next, false, t.clientX<sx ? 1 : -1);
+  }
+  root.addEventListener('touchend', end, {passive:true});
+  root.addEventListener('touchcancel', function(){ st=null; }, {passive:true});
+})();
 bindScrub();
 bindInlineScrub();
 window.addEventListener('resize', function(){ if(state.data) render(); });
