@@ -65,6 +65,11 @@ h1{font-size:26px;font-weight:700;letter-spacing:-.02em;color:var(--txt);line-he
 .range button:after{content:"";position:absolute;inset:-10px -3px}
 .range button.sel{color:#a5f3fc;background:rgba(34,211,238,.13)}
 
+.ytd.walk .months .bar.on{background:var(--ok);box-shadow:0 0 10px color-mix(in srgb,var(--ok) 35%,transparent)}
+.ytd.walk .months .bar.dim{background:color-mix(in srgb,var(--ok) 45%,transparent)}
+.ytd.walk .months .m.on .ml{color:#a7f3d0}
+.ytd.walk .dots i.on{background:var(--ok)}
+.ytd.walk .dots i.sm{background:color-mix(in srgb,var(--ok) 45%,transparent)}
 .ytd .hero{margin-top:6px;align-items:flex-end}
 .ytd .big{font-size:48px}
 .ytd .big sup{font-size:20px;top:7px}
@@ -366,6 +371,7 @@ label{display:block;font-size:12.5px;letter-spacing:.1em;text-transform:uppercas
     </div>
 
     <section class="card hidden" id="yearcard"></section>
+    <section class="card hidden" id="walkcard"></section>
 
     <section class="card" id="trend">
       <div class="chd">
@@ -486,7 +492,7 @@ label{display:block;font-size:12.5px;letter-spacing:.1em;text-transform:uppercas
 <script>
 (function(){
 'use strict';
-var APP_VERSION = 'v27';
+var APP_VERSION = 'v28';
 var LS_URL = 'wt_api_url';
 var LS_KEY = 'wt_api_key';
 var LS_RANGE = 'wt_range';
@@ -969,6 +975,7 @@ function render(){
   redrawChart(state.scrub);
   updateReadout(hist, state.scrub || lastPointWith(hist, meta.key), !state.scrub);
   renderYearCard();
+  renderWalkCard();
   renderGoals();
   renderBadges();
   renderRuns();
@@ -1630,7 +1637,21 @@ function yearRunStats(runs, today){
   out.weekKm = Math.round(out.weekKm * 1000) / 1000;
   return out;
 }
-function yearCardHtml(stats){
+/** opts (all optional; none = the runs card): { walk:true } swaps the wording to walks, adds the .walk accent and drops Fastest km. */
+/** Same maths as the runs card, over Walks-tab rows. Walks have no splits, so no fastest km. */
+function yearWalkStats(walks, today){
+  var rows = (walks || []).map(function(w){
+    var c = {}; for (var k in w) if (Object.prototype.hasOwnProperty.call(w,k) && k!=='splits') c[k] = w[k];
+    return c;
+  });
+  var out = yearRunStats(rows, today);
+  out.fastest = null;
+  return out;
+}
+function yearCardHtml(stats, opts){
+  opts = opts || {};
+  var isWalk = !!opts.walk;
+  var one = isWalk ? 'walk' : 'run', many = isWalk ? 'walks' : 'runs';
   if (!stats || !stats.count) return '';
   var mx = 0;
   for (var i=0;i<12;i++) if (stats.months[i] > mx) mx = stats.months[i];
@@ -1656,16 +1677,16 @@ function yearCardHtml(stats){
   var longHtml = stats.longest
     ? '<div class="pb"><div class="pl">Longest</div><div class="pv">'+esc(fmtKmSmart(stats.longest.km))+'<small>km</small></div><div class="ps">'+esc(shortDate(stats.longest.date))+'</div></div>'
     : '';
-  var fastHtml = stats.fastest
+  var fastHtml = (stats.fastest && !isWalk)
     ? '<div class="pb"><div class="pl">Fastest km</div><div class="pv">'+esc(fmtSplitTime(stats.fastest.pace))+'</div><div class="ps">km '+esc(String(stats.fastest.km))+' · '+esc(shortDate(stats.fastest.date))+'</div></div>'
     : '';
   var monLbl = shortDate(stats.weekStart);
   var sunLbl = shortDate(stats.weekEnd);
-  return '<div class="ytd"><div class="chd"><div><div class="lbl">This year</div><div class="sub">'+esc(String(stats.year))+' · from your runs</div></div></div>'+
+  return '<div class="ytd'+(isWalk?' walk':'')+'"><div class="chd"><div><div class="lbl">'+(isWalk?'Walking this year':'This year')+'</div><div class="sub">'+esc(String(stats.year))+' · from your '+many+'</div></div></div>'+
     '<div class="hero"><div class="big sm">'+esc(fmtKmSmart(stats.km))+'<sup>km</sup></div>'+
-    '<div class="side"><div class="runs">'+stats.count+'<small>'+(stats.count===1?'run':'runs')+'</small></div></div></div>'+
+    '<div class="side"><div class="runs">'+stats.count+'<small>'+(stats.count===1?one:many)+'</small></div></div></div>'+
     '<div class="months" aria-hidden="true">'+bars+'</div>'+
-    '<div class="weekrow"><div class="wl">This week</div><div class="wv">'+esc(fmtKmSmart(stats.weekKm))+' km<small>'+stats.weekCount+' '+(stats.weekCount===1?'run':'runs')+'</small></div></div>'+
+    '<div class="weekrow"><div class="wl">This week</div><div class="wv">'+esc(fmtKmSmart(stats.weekKm))+' km<small>'+stats.weekCount+' '+(stats.weekCount===1?one:many)+'</small></div></div>'+
     '<div class="dots" aria-hidden="true">'+dots+'</div>'+
     '<div class="dlab"><span>'+esc(monLbl)+'</span><span>'+esc(sunLbl)+'</span></div>'+
     '<div class="pbs">'+longHtml+fastHtml+'</div></div>';
@@ -1937,6 +1958,14 @@ function renderYearCard(){
   if (!box) return;
   var runs = (state.data && state.data.runs) || [];
   var html = yearCardHtml(yearRunStats(runs, perthToday()));
+  box.innerHTML = html;
+  box.classList.toggle('hidden', !html);
+}
+function renderWalkCard(){
+  var box = $('walkcard');
+  if (!box) return;
+  var walks = (state.data && state.data.walks) || [];
+  var html = yearCardHtml(yearWalkStats(walks, perthToday()), { walk:true });
   box.innerHTML = html;
   box.classList.toggle('hidden', !html);
 }
