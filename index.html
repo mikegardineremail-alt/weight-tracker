@@ -492,7 +492,7 @@ label{display:block;font-size:12.5px;letter-spacing:.1em;text-transform:uppercas
 <script>
 (function(){
 'use strict';
-var APP_VERSION = 'v28';
+var APP_VERSION = 'v29';
 var LS_URL = 'wt_api_url';
 var LS_KEY = 'wt_api_key';
 var LS_RANGE = 'wt_range';
@@ -1550,8 +1550,7 @@ function formTilesHtml(r, runs){
   if (ak != null) add('Active', String(Math.round(ak)), 'kcal', '', formTrendHtml(formTrend(runs, r, 'active_kcal')));
   var tk = numOrNull(r.total_kcal);
   if (tk != null) add('Total', String(Math.round(tk)), 'kcal', '', formTrendHtml(formTrend(runs, r, 'total_kcal')));
-  var alt = numOrNull(r.altitude_gain_m);
-  if (alt != null) add('Altitude', String(Math.round(alt)), 'm', 'approx \u00b7 3 m/flight', formTrendHtml(formTrend(runs, r, 'altitude_gain_m')));
+  // v29: Altitude tile hidden (Flights Climbed undercounts); the sheet column stays.
   if (!tiles.length) return '';
   return '<div class="esec"><div class="esh"><span class="t">Running form</span></div><div class="eform">'+tiles.join('')+'</div></div>';
 }
@@ -1697,7 +1696,7 @@ function runHasForm(r){
   return numOrNull(r.cadence_spm)!=null || numOrNull(r.stride_length_m)!=null ||
     numOrNull(r.ground_contact_ms)!=null || numOrNull(r.vertical_oscillation_cm)!=null ||
     numOrNull(r.running_speed_mps)!=null || numOrNull(r.active_kcal)!=null ||
-    numOrNull(r.total_kcal)!=null || numOrNull(r.altitude_gain_m)!=null ||
+    numOrNull(r.total_kcal)!=null ||
     (r.split_cadence && r.split_cadence.length) || (r.split_stride && r.split_stride.length) ||
     (r.split_vo && r.split_vo.length) || (r.split_gct && r.split_gct.length);
 }
