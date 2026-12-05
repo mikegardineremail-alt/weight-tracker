@@ -208,6 +208,13 @@ button.impbtn .sp{width:16px;height:16px;border-radius:50%;border:2.5px solid rg
 .erun .estat .ev.hr .h{color:var(--hot);font-size:14px;margin-right:4px}
 .erun .zstrip{display:flex;height:4px;border-radius:99px;overflow:hidden;gap:2px;margin-top:4px}
 .erun .zstrip i{display:block;height:100%;opacity:.85}
+.erun.ewalk{position:relative;padding:11px 12px 10px;gap:4px}
+.erun.ewalk .elabel{position:absolute;top:10px;right:12px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#6ee7b7;font-weight:650}
+.erun.ewalk .ekm{font-size:26px;color:var(--ok);text-shadow:0 0 34px color-mix(in srgb,var(--ok) 22%,transparent)}
+.erun.ewalk .ekm small{font-size:13px;color:#a7f3d0}
+.erun.ewalk .emeta{font-size:13px;margin-top:1px}
+.erun.ewalk .estats{gap:16px;margin-top:4px;padding-top:8px}
+.erun.ewalk .estat .ev{font-size:16px}
 .esplits td.hr .d{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px;vertical-align:1px}
 .esplits .esec{margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
 .esplits .esh{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:8px}
@@ -492,7 +499,7 @@ label{display:block;font-size:12.5px;letter-spacing:.1em;text-transform:uppercas
 <script>
 (function(){
 'use strict';
-var APP_VERSION = 'v29';
+var APP_VERSION = 'v30';
 var LS_URL = 'wt_api_url';
 var LS_KEY = 'wt_api_key';
 var LS_RANGE = 'wt_range';
@@ -2004,39 +2011,92 @@ function splitTableHtml(r, bounds, runs){
   var legend = (fast || slow || shr) ? '<div class="elegend">'+(fast?'<span><i class="f"></i>Fastest km</span>':'')+(slow?'<span><i class="s"></i>Slowest km</span>':'')+(shr?'<span>● HR zone</span>':'')+'</div>' : '';
   return chart+'<table><thead><tr><th>Km</th><th>Time</th><th>Pace</th>'+(shr?'<th>HR</th>':'')+'</tr></thead><tbody>'+body+'</tbody></table>'+legend+extra;
 }
+/* EXWALK-BEGIN: Exercise-tab walks mixed with runs (v30; tested by dev/test-run-display.js) */
+function exerciseSortKey(item){
+  return String((item && item.start_num) || (((item && item.date) || '')+' '+((item && item.start) || '')));
+}
+function exerciseItems(runs, walks){
+  var out = [];
+  (runs || []).forEach(function(r){ out.push({ kind:'run', item:r, key:exerciseSortKey(r) }); });
+  (walks || []).forEach(function(w){ out.push({ kind:'walk', item:w, key:exerciseSortKey(w) }); });
+  out.sort(function(a, b){
+    if (a.key < b.key) return 1;
+    if (a.key > b.key) return -1;
+    return 0;
+  });
+  return out;
+}
+function exerciseCountPhrase(n, one, many){
+  n = Number(n) || 0;
+  return n === 1 ? '1 '+one : n+' '+many;
+}
+function exerciseSubText(runs, walks){
+  var rc = (runs || []).length, wc = (walks || []).length;
+  if (!rc && !wc) return 'No exercise yet';
+  var parts = [];
+  if (rc) parts.push(exerciseCountPhrase(rc, 'run', 'runs'));
+  if (wc) parts.push(exerciseCountPhrase(wc, 'walk', 'walks'));
+  parts.push('newest first');
+  if (rc) parts.push('tap for details');
+  return parts.join(' · ');
+}
+function walkHasHr(w){
+  var n = numOrNull(w && w.hr_avg);
+  return n != null && n > 0;
+}
+function walkCardHtml(w){
+  var when = esc(formatRunDate(w)) + (w && w.start ? ' · '+esc(formatRunClock(w.start)) : '');
+  var hasHr = walkHasHr(w);
+  return '<article class="erun ewalk">'+
+    '<div class="elabel">Walk</div>'+
+    '<div class="ekm">'+esc(formatRunKm(w && w.distance_km))+'<small>km</small></div>'+
+    '<div class="emeta">'+when+'</div>'+
+    '<div class="estats">'+
+      '<div class="estat"><div class="el">Duration</div><div class="ev">'+esc((w && w.duration) || '—')+'</div></div>'+
+      '<div class="estat"><div class="el">Avg pace</div><div class="ev">'+esc((w && w.pace) || '—')+'</div></div>'+
+      (hasHr ? '<div class="estat"><div class="el">Avg HR</div><div class="ev hr"><span class="h" aria-hidden="true">♥</span>'+esc(String(Math.round(Number(w.hr_avg))))+'<small>bpm</small></div></div>' : '')+
+    '</div>'+
+  '</article>';
+}
+function runCardHtml(r, i, bounds, runs){
+  var hasHr = runHasHr(r), z = hasHr ? runZones(r) : null;
+  var more = hasHr || runPower(r) != null || runHasForm(r) || numOrNull(r.hr_recovery_1m)!=null;
+  var when = esc(formatRunDate(r)) + (r.start ? ' · '+esc(formatRunClock(r.start)) : '');
+  var key = runKey(r), open = !!openRuns[key];
+  return '<article class="erun'+(open?' open':'')+'" data-run="'+esc(key)+'">'+
+    '<div class="ehead" role="button" tabindex="0" aria-expanded="'+(open?'true':'false')+'" aria-controls="esp-'+i+'">'+
+    '<div class="echev">'+(more?'Details':'Splits')+'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></div>'+
+    '<div class="ekm">'+esc(formatRunKm(r.distance_km))+'<small>km</small></div>'+
+    '<div class="emeta">'+when+'</div>'+
+    '<div class="estats">'+
+      '<div class="estat"><div class="el">Duration</div><div class="ev">'+esc(r.duration||'—')+'</div></div>'+
+      '<div class="estat"><div class="el">Avg pace</div><div class="ev">'+esc(r.pace||'—')+'</div></div>'+
+      (hasHr ? '<div class="estat"><div class="el">Avg HR</div><div class="ev hr"><span class="h" aria-hidden="true">♥</span>'+esc(String(Math.round(Number(r.hr_avg))))+'<small>bpm</small></div></div>' : '')+
+    '</div>'+
+    zoneStripHtml(z)+
+    '</div>'+
+    '<div class="esplits" id="esp-'+i+'">'+splitTableHtml(r, bounds, runs)+'</div>'+
+  '</article>';
+}
 function renderRuns(){
   var box=$('runsbody'), sub=$('runsub');
   if (!box) return;
   var runs = (state.data && state.data.runs) || [];
-  if (sub) sub.textContent = runs.length
-    ? ((runs.length===1?'1 run':runs.length+' runs')+' · newest first · tap for details')
-    : 'No runs yet';
-  if (!runs.length){
-    box.innerHTML = '<div class="eempty"><b>No runs yet</b>When a run is saved from the shortcut, its distance, duration and average pace will show up here.</div>';
+  var walks = (state.data && state.data.walks) || [];
+  if (sub) sub.textContent = exerciseSubText(runs, walks);
+  if (!runs.length && !walks.length){
+    box.innerHTML = '<div class="eempty"><b>No exercise yet</b>When a run or a recorded Watch walk is saved, its distance, duration and average pace will show up here.</div>';
     return;
   }
   var bounds = runZoneBounds(state.data);
-  box.innerHTML = runs.map(function(r, i){
-    var hasHr = runHasHr(r), z = hasHr ? runZones(r) : null;
-    var more = hasHr || runPower(r) != null || runHasForm(r) || numOrNull(r.hr_recovery_1m)!=null;
-    var when = esc(formatRunDate(r)) + (r.start ? ' · '+esc(formatRunClock(r.start)) : '');
-    var key = runKey(r), open = !!openRuns[key];
-    return '<article class="erun'+(open?' open':'')+'" data-run="'+esc(key)+'">'+
-      '<div class="ehead" role="button" tabindex="0" aria-expanded="'+(open?'true':'false')+'" aria-controls="esp-'+i+'">'+
-      '<div class="echev">'+(more?'Details':'Splits')+'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></div>'+
-      '<div class="ekm">'+esc(formatRunKm(r.distance_km))+'<small>km</small></div>'+
-      '<div class="emeta">'+when+'</div>'+
-      '<div class="estats">'+
-        '<div class="estat"><div class="el">Duration</div><div class="ev">'+esc(r.duration||'—')+'</div></div>'+
-        '<div class="estat"><div class="el">Avg pace</div><div class="ev">'+esc(r.pace||'—')+'</div></div>'+
-        (hasHr ? '<div class="estat"><div class="el">Avg HR</div><div class="ev hr"><span class="h" aria-hidden="true">♥</span>'+esc(String(Math.round(Number(r.hr_avg))))+'<small>bpm</small></div></div>' : '')+
-      '</div>'+
-      zoneStripHtml(z)+
-      '</div>'+
-      '<div class="esplits" id="esp-'+i+'">'+splitTableHtml(r, bounds, runs)+'</div>'+
-    '</article>';
+  var items = exerciseItems(runs, walks);
+  box.innerHTML = items.map(function(it, i){
+    return it.kind === 'walk' ? walkCardHtml(it.item) : runCardHtml(it.item, i, bounds, runs);
   }).join('');
 }
+/* EXWALK-END */
+
+
 function toggleRun(head){
   var art = head && head.closest('.erun');
   if (!art) return;
@@ -2477,7 +2537,7 @@ window.__demoScrollGoals = function(){
 window.__demoShowExercise = function(empty){
   if (!state.data) return false;
   if (empty){
-    state.data = Object.assign({}, state.data, { runs: [] });
+    state.data = Object.assign({}, state.data, { runs: [], walks: [] });
   }
   showTab('exercise');
   return true;
