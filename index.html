@@ -213,7 +213,8 @@ button.impbtn .sp{width:16px;height:16px;border-radius:50%;border:2.5px solid rg
 .erun.ewalk .ekm{font-size:26px;color:var(--ok);text-shadow:0 0 34px color-mix(in srgb,var(--ok) 22%,transparent)}
 .erun.ewalk .ekm small{font-size:13px;color:#a7f3d0}
 .erun.ewalk .emeta{font-size:13px;margin-top:1px}
-.erun.ewalk .estats{gap:16px;margin-top:4px;padding-top:8px}
+.erun.ewalk .estats{gap:6px 11px;margin-top:4px;padding-top:8px;flex-wrap:wrap}
+.erun.ewalk .estat .el{letter-spacing:.07em}
 .erun.ewalk .estat .ev{font-size:16px}
 .esplits td.hr .d{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px;vertical-align:1px}
 .esplits .esec{margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
@@ -499,7 +500,7 @@ label{display:block;font-size:12.5px;letter-spacing:.1em;text-transform:uppercas
 <script>
 (function(){
 'use strict';
-var APP_VERSION = 'v30';
+var APP_VERSION = 'v31';
 var LS_URL = 'wt_api_url';
 var LS_KEY = 'wt_api_key';
 var LS_RANGE = 'wt_range';
@@ -2044,6 +2045,13 @@ function walkHasHr(w){
   var n = numOrNull(w && w.hr_avg);
   return n != null && n > 0;
 }
+function walkHasSteps(w){
+  var n = numOrNull(w && w.steps);
+  return n != null && n > 0;
+}
+function formatSteps(n){
+  return String(Math.round(Number(n))).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+}
 function walkCardHtml(w){
   var when = esc(formatRunDate(w)) + (w && w.start ? ' · '+esc(formatRunClock(w.start)) : '');
   var hasHr = walkHasHr(w);
@@ -2055,6 +2063,7 @@ function walkCardHtml(w){
       '<div class="estat"><div class="el">Duration</div><div class="ev">'+esc((w && w.duration) || '—')+'</div></div>'+
       '<div class="estat"><div class="el">Avg pace</div><div class="ev">'+esc((w && w.pace) || '—')+'</div></div>'+
       (hasHr ? '<div class="estat"><div class="el">Avg HR</div><div class="ev hr"><span class="h" aria-hidden="true">♥</span>'+esc(String(Math.round(Number(w.hr_avg))))+'<small>bpm</small></div></div>' : '')+
+      (walkHasSteps(w) ? '<div class="estat"><div class="el">Steps</div><div class="ev">'+esc(formatSteps(w.steps))+'</div></div>' : '')+
     '</div>'+
   '</article>';
 }
