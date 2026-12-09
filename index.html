@@ -70,6 +70,8 @@ h1{font-size:26px;font-weight:700;letter-spacing:-.02em;color:var(--txt);line-he
 .ytd.walk .months .m.on .ml{color:#a7f3d0}
 .ytd.walk .dots i.on{background:var(--ok)}
 .ytd.walk .dots i.sm{background:color-mix(in srgb,var(--ok) 45%,transparent)}
+.ytd.walk .dotkey i.on{background:var(--ok)}
+.ytd.walk .dotkey i.sm{background:color-mix(in srgb,var(--ok) 45%,transparent)}
 .ytd .hero{margin-top:6px;align-items:flex-end}
 .ytd .big{font-size:48px}
 .ytd .big sup{font-size:20px;top:7px}
@@ -91,6 +93,11 @@ h1{font-size:26px;font-weight:700;letter-spacing:-.02em;color:var(--txt);line-he
 .dots i.on{background:var(--cool)}
 .dots i.sm{background:color-mix(in srgb,var(--cool) 45%,transparent)}
 .dlab{display:flex;justify-content:space-between;margin-top:4px;font-size:10px;color:#7a8296;font-variant-numeric:tabular-nums}
+.dotkey{display:flex;justify-content:center;gap:12px;margin-top:7px;font-size:10px;color:#7a8296;font-variant-numeric:tabular-nums}
+.dotkey span{display:inline-flex;align-items:center;gap:5px}
+.dotkey i{display:block;width:16px;height:6px;border-radius:3px}
+.dotkey i.on{background:var(--cool)}
+.dotkey i.sm{background:color-mix(in srgb,var(--cool) 45%,transparent)}
 .pbs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
 .pb{background:rgba(255,255,255,.03);border:1px solid var(--line);border-radius:12px;padding:8px 10px 9px}
 .pb .pl{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:#7a8296}
@@ -503,7 +510,7 @@ label{display:block;font-size:12.5px;letter-spacing:.1em;text-transform:uppercas
 <script>
 (function(){
 'use strict';
-var APP_VERSION = 'v32';
+var APP_VERSION = 'v33';
 var LS_URL = 'wt_api_url';
 var LS_KEY = 'wt_api_key';
 var LS_RANGE = 'wt_range';
@@ -1658,6 +1665,9 @@ function yearWalkStats(walks, today){
   out.fastest = null;
   return out;
 }
+/** v33: a day's "This week" dot is bright ("on") from this many km, dim ("sm") above 0 but below it.
+ *  The key under the date labels is built from the same number, so the wording and the dots can't drift apart. */
+var WEEK_DOT_BRIGHT_KM = 0.5;
 function yearCardHtml(stats, opts){
   opts = opts || {};
   var isWalk = !!opts.walk;
@@ -1676,7 +1686,7 @@ function yearCardHtml(stats, opts){
   var dots = '';
   for (i=0;i<7;i++){
     var w = stats.week[i] || 0;
-    dots += '<i class="'+(w>0 ? (w < 0.5 ? 'sm' : 'on') : '')+'"></i>';
+    dots += '<i class="'+(w>0 ? (w < WEEK_DOT_BRIGHT_KM ? 'sm' : 'on') : '')+'"></i>';
   }
   function shortDate(iso){
     if (!iso) return '';
@@ -1699,6 +1709,7 @@ function yearCardHtml(stats, opts){
     '<div class="weekrow"><div class="wl">This week</div><div class="wv">'+esc(fmtKmSmart(stats.weekKm))+' km<small>'+stats.weekCount+' '+(stats.weekCount===1?one:many)+'</small></div></div>'+
     '<div class="dots" aria-hidden="true">'+dots+'</div>'+
     '<div class="dlab"><span>'+esc(monLbl)+'</span><span>'+esc(sunLbl)+'</span></div>'+
+    '<div class="dotkey"><span><i class="on" aria-hidden="true"></i>'+esc(String(WEEK_DOT_BRIGHT_KM))+' km+</span><span><i class="sm" aria-hidden="true"></i>Under '+esc(String(WEEK_DOT_BRIGHT_KM))+' km</span></div>'+
     '<div class="pbs">'+longHtml+fastHtml+'</div></div>';
 }
 
