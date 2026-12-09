@@ -209,6 +209,9 @@ button.impbtn .sp{width:16px;height:16px;border-radius:50%;border:2.5px solid rg
 .erun .zstrip{display:flex;height:4px;border-radius:99px;overflow:hidden;gap:2px;margin-top:4px}
 .erun .zstrip i{display:block;height:100%;opacity:.85}
 .erun.ewalk{position:relative;padding:11px 12px 10px;gap:4px}
+.erun.ekind{position:relative}
+.erun .elabel.ekindlbl{position:absolute;top:10px;right:12px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#a5f3fc;font-weight:650}
+.erun .elabel.ekindlbl + .ehead .echev{top:19px}
 .erun.ewalk .elabel{position:absolute;top:10px;right:12px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#6ee7b7;font-weight:650}
 .erun.ewalk .ekm{font-size:26px;color:var(--ok);text-shadow:0 0 34px color-mix(in srgb,var(--ok) 22%,transparent)}
 .erun.ewalk .ekm small{font-size:13px;color:#a7f3d0}
@@ -500,7 +503,7 @@ label{display:block;font-size:12.5px;letter-spacing:.1em;text-transform:uppercas
 <script>
 (function(){
 'use strict';
-var APP_VERSION = 'v31';
+var APP_VERSION = 'v32';
 var LS_URL = 'wt_api_url';
 var LS_KEY = 'wt_api_key';
 var LS_RANGE = 'wt_range';
@@ -2067,12 +2070,20 @@ function walkCardHtml(w){
     '</div>'+
   '</article>';
 }
+/** v32: indoor run = no Running Power and no stride / vertical oscillation.
+ *  Apple Watch records running power and form metrics on Outdoor Run only; cadence (from steps) is not used. */
+function runIsIndoor(r){
+  if (!r) return false;
+  return runPower(r) == null && numOrNull(r.stride_length_m) == null && numOrNull(r.vertical_oscillation_cm) == null;
+}
 function runCardHtml(r, i, bounds, runs){
   var hasHr = runHasHr(r), z = hasHr ? runZones(r) : null;
   var more = hasHr || runPower(r) != null || runHasForm(r) || numOrNull(r.hr_recovery_1m)!=null;
   var when = esc(formatRunDate(r)) + (r.start ? ' · '+esc(formatRunClock(r.start)) : '');
   var key = runKey(r), open = !!openRuns[key];
-  return '<article class="erun'+(open?' open':'')+'" data-run="'+esc(key)+'">'+
+  var indoor = runIsIndoor(r);
+  return '<article class="erun ekind'+(open?' open':'')+'" data-run="'+esc(key)+'">'+
+    '<div class="elabel ekindlbl">'+(indoor ? 'Indoor run' : 'Run')+'</div>'+
     '<div class="ehead" role="button" tabindex="0" aria-expanded="'+(open?'true':'false')+'" aria-controls="esp-'+i+'">'+
     '<div class="echev">'+(more?'Details':'Splits')+'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></div>'+
     '<div class="ekm">'+esc(formatRunKm(r.distance_km))+'<small>km</small></div>'+
