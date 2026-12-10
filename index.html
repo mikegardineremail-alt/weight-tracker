@@ -530,7 +530,7 @@ label{display:block;font-size:12.5px;letter-spacing:.1em;text-transform:uppercas
 <script>
 (function(){
 'use strict';
-var APP_VERSION = 'v41';
+var APP_VERSION = 'v42';
 var LS_URL = 'wt_api_url';
 var LS_KEY = 'wt_api_key';
 var LS_RANGE = 'wt_range';
@@ -1770,7 +1770,7 @@ function yearCardHtml(stats, opts){
     : '';
   var monLbl = shortDate(stats.weekStart);
   var sunLbl = shortDate(stats.weekEnd);
-  return '<div class="ytd'+(isWalk?' walk':'')+'"><div class="chd"><div><div class="lbl">'+(isWalk?'Walking this year':'This year')+'</div><div class="sub">'+esc(String(stats.year))+' · from your '+many+'</div></div></div>'+
+  return '<div class="ytd'+(isWalk?' walk':'')+'"><div class="chd"><div><div class="lbl">'+(isWalk?'Walking this year':'Running this year')+'</div><div class="sub">'+esc(String(stats.year))+' · from your '+many+'</div></div></div>'+
     '<div class="hero"><div class="big sm">'+esc(fmtKmSmart(stats.km))+'<sup>km</sup></div>'+
     '<div class="side"><div class="runs">'+stats.count+'<small>'+(stats.count===1?one:many)+'</small></div></div></div>'+
     '<div class="months" aria-hidden="true">'+bars+'</div>'+
