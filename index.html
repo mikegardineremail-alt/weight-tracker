@@ -520,7 +520,7 @@ label{display:block;font-size:12.5px;letter-spacing:.1em;text-transform:uppercas
 <script>
 (function(){
 'use strict';
-var APP_VERSION = 'v38';
+var APP_VERSION = 'v39';
 var LS_URL = 'wt_api_url';
 var LS_KEY = 'wt_api_key';
 var LS_RANGE = 'wt_range';
@@ -929,9 +929,10 @@ async function load(){
   }
 }
 
+var STRENGTH_BASELINE_DATE='2026-11-17'; // 96.00 kg baseline (Mike, 9 Dec)
 function renderStrength(hist){
   var box=$('strengthcard'); if(!box) return;
-  var c=hist.filter(function(h){return h.fat_free_mass_kg!=null&&h.kg!=null;});
+  var c=hist.filter(function(h){return h.fat_free_mass_kg!=null&&h.kg!=null&&String(h.date)>=STRENGTH_BASELINE_DATE;});
   if(c.length<2){box.innerHTML='<div class="lbl">Strength</div><div class="sub">Not enough body-composition weigh-ins yet.</div>';return;}
   var a=c[0], b=c[c.length-1];
   function fm(h){return h.body_fat_mass_kg!=null?h.body_fat_mass_kg:(h.body_fat_pct!=null?h.kg*h.body_fat_pct/100:null);}
