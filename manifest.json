@@ -1,6 +1,6 @@
 {
-  "name": "Weight Tracker",
-  "short_name": "Weight",
+  "name": "Fitness Tracker",
+  "short_name": "Fitness Tracker",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
