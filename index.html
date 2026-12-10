@@ -14,7 +14,7 @@
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="manifest" href="manifest.json">
 <style>
-:root{--bg:#07090f;--card:rgba(255,255,255,.04);--line:rgba(255,255,255,.06);--txt:#eef2ff;--mut:#a8b0c2;--cool:#22d3ee;--ok:#34d399;--warm:#fbbf24;--hot:#fb7185;--amb:#a78bfa;--sat:env(safe-area-inset-top);--sab:env(safe-area-inset-bottom);--sal:env(safe-area-inset-left);--sar:env(safe-area-inset-right)}
+:root{--bg:#07090f;--card:rgba(255,255,255,.04);--line:rgba(255,255,255,.06);--txt:#eef2ff;--mut:#a8b0c2;--cool:#22d3ee;--ok:#34d399;--warm:#fbbf24;--hot:#fb7185;--fatc:#4f8cff;--amb:#a78bfa;--sat:env(safe-area-inset-top);--sab:env(safe-area-inset-bottom);--sal:env(safe-area-inset-left);--sar:env(safe-area-inset-right)}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 html,body{background:var(--bg);color:var(--txt);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Inter","Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased;font-feature-settings:"cv11","ss01";-webkit-text-size-adjust:100%;overscroll-behavior-y:contain}
 body{min-height:100vh;min-height:100dvh;margin:0;
@@ -398,15 +398,15 @@ label{display:block;font-size:12.5px;letter-spacing:.1em;text-transform:uppercas
       </div>
     </section>
 
-    <section class="card strg" id="strengthcard"></section>
-    <section class="card vo2c hidden" id="vo2card"></section>
-
     <div class="tiles">
       <div class="tile"><div class="tl">vs last week</div><div class="tv" id="chg">—</div></div>
       <div class="tile"><div class="tl">28-day pace</div><div class="tv" id="pace">—</div></div>
       <div class="tile"><div class="tl" id="togolbl">to 85 kg</div><div class="tv" id="togo">—</div></div>
       <div class="tile"><div class="tl">at this pace</div><div class="tv" id="eta">—</div></div>
     </div>
+
+    <section class="card strg" id="strengthcard"></section>
+    <section class="card vo2c hidden" id="vo2card"></section>
 
     <section class="card hidden" id="yearcard"></section>
     <section class="card hidden" id="walkcard"></section>
@@ -530,7 +530,7 @@ label{display:block;font-size:12.5px;letter-spacing:.1em;text-transform:uppercas
 <script>
 (function(){
 'use strict';
-var APP_VERSION = 'v40';
+var APP_VERSION = 'v41';
 var LS_URL = 'wt_api_url';
 var LS_KEY = 'wt_api_key';
 var LS_RANGE = 'wt_range';
@@ -944,16 +944,24 @@ function renderStrength(hist){
   var box=$('strengthcard'); if(!box) return;
   var c=hist.filter(function(h){return h.fat_free_mass_kg!=null&&h.kg!=null&&String(h.date)>=STRENGTH_BASELINE_DATE;});
   if(c.length<2){box.innerHTML='<div class="lbl">Strength</div><div class="sub">Not enough body-composition weigh-ins yet.</div>';return;}
-  var a=c[0], b=c[c.length-1];
-  function fm(h){return h.body_fat_mass_kg!=null?h.body_fat_mass_kg:(h.body_fat_pct!=null?h.kg*h.body_fat_pct/100:null);}
-  var dW=a.kg-b.kg, dF=fm(a)-fm(b), dL=dW-dF, kept=Math.round(b.fat_free_mass_kg/a.fat_free_mass_kg*100);
+  var a=c[0];
+  function fm(h){return h.body_fat_mass_kg!=null?h.body_fat_mass_kg:(h.body_fat_pct!=null?h.kg*h.body_fat_pct/100:(h.fat_free_mass_kg!=null?h.kg-h.fat_free_mass_kg:null));}
+  // v41: end = 7-day average up to the latest weigh-in (same window as the app's avg7); start stays the single baseline reading.
+  var endDate=hist[hist.length-1].date;
+  var avgKg=avg7(hist,endDate,'kg');
+  var comp=c.filter(function(h){return h.date>=addDays(endDate,-6)&&h.date<=endDate;});
+  function mean(xs){var t=0;for(var i=0;i<xs.length;i++)t+=xs[i];return xs.length?t/xs.length:null;}
+  var avgF=mean(comp.map(fm).filter(function(x){return x!=null;}));
+  var avgL=mean(comp.map(function(h){return h.fat_free_mass_kg;}).filter(function(x){return x!=null;}));
+  if(avgKg==null||avgF==null||avgL==null){var lb=c[c.length-1];avgKg=lb.kg;avgF=fm(lb);avgL=lb.fat_free_mass_kg;}
+  var dW=a.kg-avgKg, dF=fm(a)-avgF, dL=dW-dF, kept=Math.round(avgL/a.fat_free_mass_kg*100);
   var fatW=dW>0?Math.max(0,Math.min(100,dF/dW*100)):50;
   function fmtD(d){var x=new Date(d+'T00:00');return x.getDate()+' '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][x.getMonth()]+' '+x.getFullYear();}
   box.innerHTML='<div class="lbl">Strength · since '+fmtD(a.date)+'</div>'+
    '<div class="hero2"><div class="big3">'+kept+'<sup>%</sup></div><div class="hl">lean mass<br>kept</div></div>'+
-   '<div class="bar"><i style="width:'+fatW+'%;background:var(--warm)"></i><i style="width:'+(100-fatW)+'%;background:var(--cool)"></i></div>'+
-   '<div class="leg"><span style="color:var(--warm)">Fat −'+dF.toFixed(1)+' kg</span><span style="color:var(--cool)">Lean −'+dL.toFixed(1)+' kg</span></div>'+
-   '<div class="note">Of '+dW.toFixed(1)+' kg lost · Renpho scale estimates</div>';
+   '<div class="bar"><i style="width:'+fatW+'%;background:var(--fatc)"></i><i style="width:'+(100-fatW)+'%;background:var(--cool)"></i></div>'+
+   '<div class="leg"><span style="color:var(--fatc)">Fat −'+dF.toFixed(1)+' kg</span><span style="color:var(--cool)">Lean −'+dL.toFixed(1)+' kg</span></div>'+
+   '<div class="note">Of '+dW.toFixed(1)+' kg lost · 7-day average</div>';
 }
 
 function vo2DayLabel(d){var x=new Date(d+'T00:00');return x.getDate()+' '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][x.getMonth()]+' '+x.getFullYear();}
