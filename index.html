@@ -352,7 +352,7 @@ label{display:block;font-size:12.5px;letter-spacing:.1em;text-transform:uppercas
     <header class="top">
       <div class="top-l">
         <div class="brand">FITNESS TRACKER</div>
-        <h1>Weight</h1>
+        <h1 id="toptitle">Summary</h1>
         <div class="upd" id="upd"><i class="dot"></i><span id="ago">Loading</span></div>
       </div>
       <div class="actions">
@@ -510,7 +510,7 @@ label{display:block;font-size:12.5px;letter-spacing:.1em;text-transform:uppercas
 <script>
 (function(){
 'use strict';
-var APP_VERSION = 'v34';
+var APP_VERSION = 'v35';
 var LS_URL = 'wt_api_url';
 var LS_KEY = 'wt_api_key';
 var LS_RANGE = 'wt_range';
@@ -2264,6 +2264,9 @@ function showTab(name, keepScroll, swipeDir){
     b.classList.toggle('sel', on);
     if (on) b.setAttribute('aria-current','page'); else b.removeAttribute('aria-current');
   });
+  // Header heading shows the current tab's name, read from the tab bar button itself.
+  var tt=$('toptitle'), tb=$('tabbtn-'+name), tl=tb && tb.querySelector('span:not(.ticon)');
+  if (tt && tl) tt.textContent = tl.textContent.trim();
   if (state.data){
     if (name==='body') renderGoals();
     else if (name==='badges'){ renderBadges(); markBadgesSeen(); }

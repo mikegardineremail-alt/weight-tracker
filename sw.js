@@ -1,4 +1,4 @@
-/* Weight Tracker service worker.
+/* Fitness Tracker service worker.
  * Caches the app shell for offline use only. Never caches API responses,
  * especially anything with a key= parameter or a Google Apps Script host.
  *
@@ -7,7 +7,7 @@
  * open pages and asks them to reload once so an already-open (stale) page
  * is replaced straight away.
  */
-const CACHE = 'weight-tracker-shell-v34';
+const CACHE = 'weight-tracker-shell-v35';
 const SHELL = [
   './',
   './index.html',
