@@ -67,6 +67,15 @@ h1{font-size:26px;font-weight:700;letter-spacing:-.02em;color:var(--txt);line-he
 .strg .bar i{display:block}
 .strg .leg{display:flex;justify-content:space-between;font-size:24px;font-weight:600;font-variant-numeric:tabular-nums}
 .strg .note{font-size:14px;color:var(--mut);margin-top:12px}
+/* v40 preview: Cardio fitness (VO2 max) tile */
+.vo2c .vo2hero{display:flex;align-items:flex-end;gap:10px;margin:10px 0 12px}
+.vo2c .vo2big{font-size:64px;font-weight:700;line-height:.9;letter-spacing:-.04em;color:var(--txt);font-variant-numeric:tabular-nums}
+.vo2c .vo2u{font-size:22px;font-weight:700;color:var(--txt);padding-bottom:5px}
+.vo2c .vo2chg{font-size:24px;white-space:nowrap;font-weight:700;font-variant-numeric:tabular-nums;margin-bottom:10px}
+.vo2c .vo2chg.up{color:var(--ok)}
+.vo2c .vo2chg.down{color:var(--hot)}
+.vo2c .vo2chg.flat{color:var(--mut)}
+.vo2c .note{font-size:16px;font-weight:600;color:var(--mut);margin-top:0}
 
 .sub{font-size:13.5px;color:#596075}
 .range{display:inline-flex;gap:4px;flex-wrap:wrap}
@@ -390,6 +399,7 @@ label{display:block;font-size:12.5px;letter-spacing:.1em;text-transform:uppercas
     </section>
 
     <section class="card strg" id="strengthcard"></section>
+    <section class="card vo2c hidden" id="vo2card"></section>
 
     <div class="tiles">
       <div class="tile"><div class="tl">vs last week</div><div class="tv" id="chg">—</div></div>
@@ -520,7 +530,7 @@ label{display:block;font-size:12.5px;letter-spacing:.1em;text-transform:uppercas
 <script>
 (function(){
 'use strict';
-var APP_VERSION = 'v39';
+var APP_VERSION = 'v40';
 var LS_URL = 'wt_api_url';
 var LS_KEY = 'wt_api_key';
 var LS_RANGE = 'wt_range';
@@ -929,7 +939,7 @@ async function load(){
   }
 }
 
-var STRENGTH_BASELINE_DATE='2026-11-17'; // 96.00 kg baseline (Mike, 9 Dec)
+var STRENGTH_BASELINE_DATE='2026-11-17'; // 96.00 kg baseline (Mike, 9 Dec); v40: shared by the strength card and the Cardio fitness tile
 function renderStrength(hist){
   var box=$('strengthcard'); if(!box) return;
   var c=hist.filter(function(h){return h.fat_free_mass_kg!=null&&h.kg!=null&&String(h.date)>=STRENGTH_BASELINE_DATE;});
@@ -938,12 +948,33 @@ function renderStrength(hist){
   function fm(h){return h.body_fat_mass_kg!=null?h.body_fat_mass_kg:(h.body_fat_pct!=null?h.kg*h.body_fat_pct/100:null);}
   var dW=a.kg-b.kg, dF=fm(a)-fm(b), dL=dW-dF, kept=Math.round(b.fat_free_mass_kg/a.fat_free_mass_kg*100);
   var fatW=dW>0?Math.max(0,Math.min(100,dF/dW*100)):50;
-  function fmtD(d){var x=new Date(d+'T00:00');return x.getDate()+' '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][x.getMonth()];}
+  function fmtD(d){var x=new Date(d+'T00:00');return x.getDate()+' '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][x.getMonth()]+' '+x.getFullYear();}
   box.innerHTML='<div class="lbl">Strength · since '+fmtD(a.date)+'</div>'+
    '<div class="hero2"><div class="big3">'+kept+'<sup>%</sup></div><div class="hl">lean mass<br>kept</div></div>'+
    '<div class="bar"><i style="width:'+fatW+'%;background:var(--warm)"></i><i style="width:'+(100-fatW)+'%;background:var(--cool)"></i></div>'+
    '<div class="leg"><span style="color:var(--warm)">Fat −'+dF.toFixed(1)+' kg</span><span style="color:var(--cool)">Lean −'+dL.toFixed(1)+' kg</span></div>'+
    '<div class="note">Of '+dW.toFixed(1)+' kg lost · Renpho scale estimates</div>';
+}
+
+function vo2DayLabel(d){var x=new Date(d+'T00:00');return x.getDate()+' '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][x.getMonth()]+' '+x.getFullYear();}
+function renderVo2(v){
+  var box=$('vo2card'); if(!box) return;
+  if(!v||!v.latest||v.latest.value==null){box.classList.add('hidden');box.innerHTML='';return;}
+  box.classList.remove('hidden');
+  var html='<div class="lbl">Cardio fitness</div>'+
+    '<div class="vo2hero"><div class="vo2big">'+Number(v.latest.value).toFixed(1)+'</div><div class="vo2u">mL/kg/min</div></div>';
+  // v40: base = first VO2 sample on or after the shared baseline date (17 Nov, 96 kg), from vo2.samples.
+  var base=null, ss=(v.samples||[]).slice().sort(function(x,y){return (x.date+' '+(x.time||''))<(y.date+' '+(y.time||''))?-1:1;});
+  for(var i=0;i<ss.length;i++){ if(String(ss[i].date)>=STRENGTH_BASELINE_DATE&&ss[i].value!=null){base=ss[i];break;} }
+  if(base&&!(String(base.date)===String(v.latest.date)&&String(base.time||'')===String(v.latest.time||''))){
+    var c=Math.round((Number(v.latest.value)-Number(base.value))*10)/10;
+    var cls=c>0?'up':(c<0?'down':'flat');
+    var arrow=c>0?'\u25B2 ':(c<0?'\u25BC ':'');
+    var txt=(c>0?'+':(c<0?'\u2212':''))+Math.abs(c).toFixed(1);
+    html+='<div class="vo2chg '+cls+'">'+arrow+txt+' since '+vo2DayLabel(base.date)+'</div>';
+  }
+  html+='<div class="note">VO2 max \u00B7 Apple Watch</div>';
+  box.innerHTML=html;
 }
 
 function render(){
@@ -952,6 +983,7 @@ function render(){
   var s = data.summary || {};
   var hist = data.history || [];
   renderStrength(hist);
+  renderVo2(data.vo2);
   var today = perthToday();
   var latest = s.latest_date;
   var age = latest ? daysBetween(latest, today) : null;
