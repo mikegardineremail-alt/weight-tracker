@@ -110,6 +110,11 @@ h1{font-size:26px;font-weight:700;letter-spacing:-.02em;color:var(--txt);line-he
 .dots i{flex:1;height:8px;border-radius:4px;background:rgba(255,255,255,.06)}
 .dots i.on{background:var(--cool)}
 .dots i.sm{background:color-mix(in srgb,var(--cool) 45%,transparent)}
+/* v44: each day's total distance (km) directly under its "This week" pill, above the date labels and key. */
+.ddist{display:flex;gap:5px;margin-top:5px;position:relative}
+.ddist span{flex:1;min-width:0;text-align:center;font-size:14px;font-weight:700;line-height:1.2;color:#e6eaf2;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ddist span.none{color:#596075;font-weight:600}
+.ddist .du{position:absolute;left:50%;top:100%;transform:translateX(-50%);margin-top:4px;font-size:12px;font-weight:700;line-height:1;color:#9aa3b8;letter-spacing:.02em}
 .dlab{display:flex;justify-content:space-between;margin-top:4px;font-size:10px;color:#7a8296;font-variant-numeric:tabular-nums}
 .dotkey{display:flex;justify-content:center;gap:12px;margin-top:7px;font-size:10px;color:#7a8296;font-variant-numeric:tabular-nums}
 .dotkey span{display:inline-flex;align-items:center;gap:5px}
@@ -139,6 +144,32 @@ table.formkm td{font-size:13.5px;color:#dfe4f2;text-align:right;padding:6px 5px;
 .readout{min-height:40px;margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,.06)}
 .readout .rd{font-size:16px;font-weight:600;font-variant-numeric:tabular-nums}
 .readout .rs{font-size:13.5px;color:var(--mut);margin-top:2px}
+/* v44: VO2 max trend card under the weight trend (Summary). */
+.v2t .v2hero{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:8px}
+.v2t .v2big{font-size:44px;font-weight:700;line-height:.95;letter-spacing:-.03em;color:var(--txt);font-variant-numeric:tabular-nums}
+.v2t .v2big small{font-size:15px;font-weight:600;color:var(--mut);margin-left:6px;letter-spacing:0}
+.v2t .v2chg{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;text-align:right;padding-bottom:3px}
+.v2t .v2chg small{display:block;font-size:14px;font-weight:600;color:var(--mut);margin-top:2px}
+.v2t .v2big small{white-space:nowrap}
+/* v44b: Weight trend gets the same big-number header as the VO2 max trend card. */
+#trend .w2hero{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:8px 0 10px}
+#trend .w2hero.hidden{display:none}
+#trend .w2big{font-size:44px;font-weight:700;line-height:.95;letter-spacing:-.03em;color:var(--txt);font-variant-numeric:tabular-nums}
+#trend .w2big small{font-size:15px;font-weight:600;color:var(--mut);margin-left:6px;letter-spacing:0;white-space:nowrap}
+#trend .w2chg{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;text-align:right;padding-bottom:3px}
+#trend .w2chg small{display:block;font-size:14px;font-weight:600;color:var(--mut);margin-top:2px}
+#trend .w2chg.down{color:var(--ok)}
+#trend .w2chg.up{color:var(--hot)}
+#trend .w2chg.flat{color:var(--mut)}
+.v2t .v2chg.up{color:var(--ok)}
+.v2t .v2chg.down{color:var(--hot)}
+.v2t .v2chg.flat{color:var(--mut)}
+.v2t .v2chw{margin:10px -4px 0}
+.v2t .v2key{display:flex;justify-content:center;gap:16px;flex-wrap:wrap;margin-top:6px;font-size:13.5px;font-weight:600;color:var(--mut)}
+.v2t .v2key span{display:inline-flex;align-items:center;gap:6px}
+.v2t .v2key i{display:inline-block;width:18px;height:0;border-top:3px solid #a78bfa;border-radius:2px}
+.v2t .v2key i.r{height:9px;width:9px;border:2px solid #22d3ee;border-radius:50%;background:#07090f}
+.v2t .v2key i.b{width:18px;height:0;border-top:2px dashed rgba(251,191,36,.9)}
 .foot{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:4px 4px 0;color:#737b90;font-size:13.5px}
 .foot button{color:#a3abbe;font-weight:600;padding:8px 4px}
 .foot button:active{color:var(--txt)}
@@ -418,7 +449,7 @@ label{display:block;font-size:12.5px;letter-spacing:.1em;text-transform:uppercas
     <section class="card" id="trend">
       <div class="chd">
         <div>
-          <div class="lbl" id="chlbl">Trend</div>
+          <div class="lbl" id="chlbl">Weight trend</div>
           <div class="sub" id="chsub">hold to scrub</div>
         </div>
         <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
@@ -431,12 +462,15 @@ label{display:block;font-size:12.5px;letter-spacing:.1em;text-transform:uppercas
         </div>
         </div>
       </div>
+      <div class="w2hero hidden" id="wtrendhero"></div>
       <div class="chw" id="chw"></div>
       <div class="readout" id="readout">
         <div class="rd" id="rd1">—</div>
         <div class="rs" id="rd2">—</div>
       </div>
     </section>
+
+    <section class="card v2t hidden" id="vo2trend"></section>
 
     <button type="button" class="impbtn" id="import-now">Import now</button>
     <p class="hint" id="impstatus-foot" role="status" aria-live="polite" style="margin:0 4px 12px;min-height:1.4em;text-align:center"></p>
@@ -534,7 +568,7 @@ label{display:block;font-size:12.5px;letter-spacing:.1em;text-transform:uppercas
 <script>
 (function(){
 'use strict';
-var APP_VERSION = 'v43';
+var APP_VERSION = 'v44';
 var LS_URL = 'wt_api_url';
 var LS_KEY = 'wt_api_key';
 var LS_RANGE = 'wt_range';
@@ -989,6 +1023,115 @@ function renderVo2(v){
   box.innerHTML=html;
 }
 
+/* v44: VO2 max trend chart under the weight trend. Uses vo2.samples (date, time, value).
+ * Baseline = first sample on or after STRENGTH_BASELINE_DATE (17 Nov 2026), same as the Cardio fitness tile; vo2.base is not used.
+ * Trend line = average of the readings in the 7 days up to and including each reading. */
+function vo2TrendSamples(v){
+  var out = [];
+  ((v && v.samples) || []).forEach(function(x){
+    if (!x || !/^\d{4}-\d{2}-\d{2}$/.test(String(x.date||''))) return;
+    var val = numOrNull(x.value);
+    if (val == null || !(val > 0)) return;
+    var tm = String(x.time || '00:00:00').split(':').map(Number);
+    var p = String(x.date).split('-').map(Number);
+    var t = Date.UTC(p[0], p[1]-1, p[2], tm[0]||0, tm[1]||0, tm[2]||0) / 86400000;
+    out.push({ date:String(x.date), time:String(x.time||''), value:val, t:t });
+  });
+  out.sort(function(a,b){ return a.t - b.t; });
+  return out;
+}
+function vo2TrendChartSvg(ss, base, W){
+  var H = 180, padL = 36, padR = 10, padT = 14, padB = 28;
+  var iw = W - padL - padR, ih = H - padT - padB;
+  var t0 = ss[0].t, t1 = ss[ss.length-1].t, span = Math.max(1/24, t1 - t0);
+  function X(t){ return padL + (t - t0) / span * iw; }
+  var vals = ss.map(function(x){ return x.value; });
+  var minY = Math.min.apply(null, vals), maxY = Math.max.apply(null, vals);
+  var padY = Math.max(0.4, (maxY - minY) * 0.12);
+  minY -= padY; maxY += padY;
+  function Y(v){ return padT + (maxY - v) / (maxY - minY) * ih; }
+  var grid = '', ylab = '';
+  niceTicks._goal = null;
+  niceTicks(minY, maxY, 4).forEach(function(t){
+    var y = Y(t);
+    grid += '<line x1="'+padL+'" x2="'+(W-padR)+'" y1="'+y.toFixed(1)+'" y2="'+y.toFixed(1)+'" stroke="rgba(255,255,255,.06)" stroke-width="1"/>';
+    ylab += '<text x="'+(padL-6)+'" y="'+(y+4).toFixed(1)+'" text-anchor="end" fill="#8b93a7" font-size="12" font-weight="600">'+t.toFixed(t%1?1:0)+'</text>';
+  });
+  var baseG = '';
+  if (base && base.t >= t0 && base.t <= t1){
+    var bx = X(base.t);
+    baseG = '<line x1="'+bx.toFixed(1)+'" x2="'+bx.toFixed(1)+'" y1="'+padT+'" y2="'+(H-padB)+'" stroke="rgba(251,191,36,.7)" stroke-width="1.25" stroke-dasharray="4 5"/>'+
+      '<text x="'+(bx + (bx > W - 70 ? -5 : 5)).toFixed(1)+'" y="'+(padT+11)+'" text-anchor="'+(bx > W - 70 ? 'end' : 'start')+'" fill="#fde68a" font-size="12" font-weight="700">'+esc(fmtDay(base.date))+'</text>';
+  }
+  var rLine = '', aLine = '', dots = '';
+  var rDot = ss.length > 50 ? 2.4 : 3.2;
+  ss.forEach(function(x, i){
+    var sum = 0, n = 0;
+    for (var j = i; j >= 0 && x.t - ss[j].t <= 7; j--){ sum += ss[j].value; n++; }
+    var cmd = i === 0 ? 'M' : 'L';
+    rLine += cmd + X(x.t).toFixed(1) + ',' + Y(x.value).toFixed(1) + ' ';
+    aLine += cmd + X(x.t).toFixed(1) + ',' + Y(sum / n).toFixed(1) + ' ';
+    dots += '<circle cx="'+X(x.t).toFixed(1)+'" cy="'+Y(x.value).toFixed(1)+'" r="'+rDot+'" fill="#07090f" stroke="#22d3ee" stroke-width="1.5"/>';
+  });
+  var last = ss[ss.length-1];
+  var endG = '<circle cx="'+X(last.t).toFixed(1)+'" cy="'+Y(last.value).toFixed(1)+'" r="5.5" fill="#22d3ee" stroke="#eef2ff" stroke-width="1.5"/>';
+  var xlab = '<text x="'+padL+'" y="'+(H-8)+'" text-anchor="start" fill="#8b93a7" font-size="12" font-weight="600">'+esc(fmtDay(ss[0].date))+'</text>';
+  if (ss.length > 2 && span >= 21){
+    // Middle label sits at the middle of the time span (readings bunch up later), and only when the span is long enough not to crowd the end labels.
+    var mt = t0 + span / 2, md = new Date(Math.floor(mt) * 86400000);
+    var miso = md.getUTCFullYear()+'-'+('0'+(md.getUTCMonth()+1)).slice(-2)+'-'+('0'+md.getUTCDate()).slice(-2);
+    xlab += '<text x="'+X(mt).toFixed(1)+'" y="'+(H-8)+'" text-anchor="middle" fill="#8b93a7" font-size="12" font-weight="600">'+esc(fmtDay(miso))+'</text>';
+  }
+  if (ss.length > 1) xlab += '<text x="'+(W-padR)+'" y="'+(H-8)+'" text-anchor="end" fill="#8b93a7" font-size="12" font-weight="600">'+esc(fmtDay(last.date))+'</text>';
+  return '<svg viewBox="0 0 '+W+' '+H+'" width="'+W+'" height="'+H+'" role="img" aria-label="VO2 max readings over time">'+
+    grid + ylab + baseG +
+    '<path d="'+rLine+'" fill="none" stroke="rgba(34,211,238,.45)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>'+
+    dots +
+    '<path d="'+aLine+'" fill="none" stroke="#a78bfa" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" opacity=".95"/>'+
+    endG + xlab + '</svg>';
+}
+function renderVo2Trend(v){
+  var box = $('vo2trend'); if (!box) return;
+  var ss = vo2TrendSamples(v);
+  if (!ss.length){ box.classList.add('hidden'); box.innerHTML = ''; return; }
+  var latest = ss[ss.length-1];
+  var base = null;
+  for (var i = 0; i < ss.length; i++){ if (ss[i].date >= STRENGTH_BASELINE_DATE){ base = ss[i]; break; } }
+  var html = '<div class="chd"><div><div class="lbl">VO2 max trend</div><div class="sub">from your Apple Watch readings</div></div></div>'+
+    '<div class="v2hero"><div class="v2big">'+latest.value.toFixed(1)+'<small>mL/kg/min</small></div>';
+  if (base && base !== latest){
+    var c = Math.round((latest.value - base.value) * 10) / 10;
+    var cls = c > 0 ? 'up' : (c < 0 ? 'down' : 'flat');
+    var arrow = c > 0 ? '\u25B2 ' : (c < 0 ? '\u25BC ' : '');
+    html += '<div class="v2chg '+cls+'">'+arrow+(c > 0 ? '+' : (c < 0 ? '\u2212' : ''))+Math.abs(c).toFixed(1)+'<small>since '+esc(vo2DayLabel(base.date))+'</small></div>';
+  }
+  html += '</div><div class="v2chw" id="vo2chw"></div>'+
+    '<div class="v2key"><span><i class="r" aria-hidden="true"></i>Readings</span><span><i aria-hidden="true"></i>7-day trend</span>'+
+    (base && base !== latest ? '<span><i class="b" aria-hidden="true"></i>Baseline</span>' : '')+'</div>';
+  box.innerHTML = html;
+  box.classList.remove('hidden');
+  var wrap = $('vo2chw');
+  wrap.innerHTML = vo2TrendChartSvg(ss, base, wrap.clientWidth || 358);
+}
+
+/* v44b: big latest weight + change since the 17 Nov 2026 baseline (first weigh-in on or after STRENGTH_BASELINE_DATE).
+ * Only shown while the chart shows weight; other measures keep the card as it was. Down = green (losing is good), up = red. */
+function renderWeightTrendHero(hist, meta){
+  var box = $('wtrendhero'); if (!box) return;
+  var pts = (hist || []).filter(function(h){ return h && typeof h.kg === 'number' && isFinite(h.kg); });
+  if (!meta || meta.key !== 'kg' || !pts.length){ box.classList.add('hidden'); box.innerHTML = ''; return; }
+  var latest = pts[pts.length - 1], base = null;
+  for (var i = 0; i < pts.length; i++){ if (String(pts[i].date) >= STRENGTH_BASELINE_DATE){ base = pts[i]; break; } }
+  var html = '<div class="w2big">'+latest.kg.toFixed(2)+'<small>kg</small></div>';
+  if (base && base !== latest){
+    var c = Math.round((latest.kg - base.kg) * 100) / 100;
+    var cls = c < 0 ? 'down' : (c > 0 ? 'up' : 'flat');
+    var arrow = c < 0 ? '\u25BC ' : (c > 0 ? '\u25B2 ' : '');
+    html += '<div class="w2chg '+cls+'">'+arrow+(c > 0 ? '+' : (c < 0 ? '\u2212' : ''))+Math.abs(c).toFixed(2)+'<small>since '+esc(vo2DayLabel(base.date))+'</small></div>';
+  }
+  box.innerHTML = html;
+  box.classList.remove('hidden');
+}
 function render(){
   var data = state.data;
   if (!data) return;
@@ -996,6 +1139,7 @@ function render(){
   var hist = data.history || [];
   renderStrength(hist);
   renderVo2(data.vo2);
+  renderVo2Trend(data.vo2);
   var today = perthToday();
   var latest = s.latest_date;
   var age = latest ? daysBetween(latest, today) : null;
@@ -1060,8 +1204,9 @@ function render(){
   });
 
   var meta = measureMeta();
-  if ($('chlbl')) $('chlbl').textContent = meta.key==='kg' ? 'Trend' : meta.label;
+  if ($('chlbl')) $('chlbl').textContent = meta.key==='kg' ? 'Weight trend' : meta.label;
   if ($('chweight')) $('chweight').classList.toggle('hidden', meta.key==='kg');
+  renderWeightTrendHero(hist, meta);
   redrawChart(state.scrub);
   updateReadout(hist, state.scrub || lastPointWith(hist, meta.key), !state.scrub);
   renderYearCard();
@@ -1760,6 +1905,12 @@ function yearCardHtml(stats, opts){
     var w = stats.week[i] || 0;
     dots += '<i class="'+(w>0 ? (w < WEEK_DOT_BRIGHT_KM ? 'sm' : 'on') : '')+'"></i>';
   }
+  // v44: total distance for each day of this week (Mon-Sun), from the same stats.week the pills use.
+  var dists = '';
+  for (i=0;i<7;i++){
+    var dw = stats.week[i] || 0;
+    dists += dw > 0 ? '<span>'+esc(dw.toFixed(1))+'</span>' : '<span class="none">–</span>';
+  }
   function shortDate(iso){
     if (!iso) return '';
     var p = iso.split('-').map(Number);
@@ -1780,6 +1931,7 @@ function yearCardHtml(stats, opts){
     '<div class="months" aria-hidden="true">'+bars+'</div>'+
     '<div class="weekrow"><div class="wl">This week</div><div class="wv">'+esc(fmtKmSmart(stats.weekKm))+' km<small>'+stats.weekCount+' '+(stats.weekCount===1?one:many)+'</small></div></div>'+
     '<div class="dots" aria-hidden="true">'+dots+'</div>'+
+    '<div class="ddist" aria-label="Distance each day this week, km">'+dists+'<span class="du" aria-hidden="true">km</span></div>'+
     '<div class="dlab"><span>'+esc(monLbl)+'</span><span>'+esc(sunLbl)+'</span></div>'+
     '<div class="dotkey"><span><i class="on" aria-hidden="true"></i>'+esc(String(WEEK_DOT_BRIGHT_KM))+' km+</span><span><i class="sm" aria-hidden="true"></i>Under '+esc(String(WEEK_DOT_BRIGHT_KM))+' km</span></div>'+
     '<div class="pbs">'+longHtml+fastHtml+'</div></div>';
