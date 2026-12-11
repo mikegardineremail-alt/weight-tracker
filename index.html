@@ -244,6 +244,10 @@ button.impbtn .sp{width:16px;height:16px;border-radius:50%;border:2.5px solid rg
 .erun.ewalk .estats{gap:6px 11px;margin-top:4px;padding-top:8px;flex-wrap:wrap}
 .erun.ewalk .estat .el{letter-spacing:.07em}
 .erun.ewalk .estat .ev{font-size:16px}
+/* v43: a run card with Steps uses the walk card's tighter stat spacing so four stats fit on one line. */
+.erun.ekind.estep .estats{gap:6px 11px}
+.erun.ekind.estep .estat .el{letter-spacing:.07em}
+.erun.ekind.estep .estat .ev{font-size:16px}
 .esplits td.hr .d{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px;vertical-align:1px}
 .esplits .esec{margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
 .esplits .esh{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:8px}
@@ -530,7 +534,7 @@ label{display:block;font-size:12.5px;letter-spacing:.1em;text-transform:uppercas
 <script>
 (function(){
 'use strict';
-var APP_VERSION = 'v42';
+var APP_VERSION = 'v43';
 var LS_URL = 'wt_api_url';
 var LS_KEY = 'wt_api_key';
 var LS_RANGE = 'wt_range';
@@ -2127,6 +2131,21 @@ function walkHasHr(w){
   var n = numOrNull(w && w.hr_avg);
   return n != null && n > 0;
 }
+// v43b: run steps = average cadence (spm) x run duration (minutes), rounded (Mike, 10 Dec).
+// cadence_spm is measured over the same trimmed run window that duration_s / the shown Duration cover.
+function runSteps(r){
+  var cad = numOrNull(r && r.cadence_spm), ds = numOrNull(r && r.duration_s);
+  if (ds == null && r && r.duration){
+    var p = String(r.duration).split(':').map(Number);
+    if (p.length >= 2 && p.every(function(x){return isFinite(x);})) ds = p.length === 3 ? p[0]*3600 + p[1]*60 + p[2] : p[0]*60 + p[1];
+  }
+  if (cad == null || !(cad > 0) || ds == null || !(ds > 0)) return null;
+  return Math.round(cad * ds / 60);
+}
+function runHasSteps(r){
+  var n = runSteps(r);
+  return n != null && n > 0;
+}
 function walkHasSteps(w){
   var n = numOrNull(w && w.steps);
   return n != null && n > 0;
@@ -2161,7 +2180,7 @@ function runCardHtml(r, i, bounds, runs){
   var when = esc(formatRunDate(r)) + (r.start ? ' · '+esc(formatRunClock(r.start)) : '');
   var key = runKey(r), open = !!openRuns[key];
   var indoor = runIsIndoor(r);
-  return '<article class="erun ekind'+(open?' open':'')+'" data-run="'+esc(key)+'">'+
+  return '<article class="erun ekind'+(runHasSteps(r)?' estep':'')+(open?' open':'')+'" data-run="'+esc(key)+'">'+
     '<div class="elabel ekindlbl">'+(indoor ? 'Indoor run' : 'Run')+'</div>'+
     '<div class="ehead" role="button" tabindex="0" aria-expanded="'+(open?'true':'false')+'" aria-controls="esp-'+i+'">'+
     '<div class="echev">'+(more?'Details':'Splits')+'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></div>'+
@@ -2171,6 +2190,7 @@ function runCardHtml(r, i, bounds, runs){
       '<div class="estat"><div class="el">Duration</div><div class="ev">'+esc(r.duration||'—')+'</div></div>'+
       '<div class="estat"><div class="el">Avg pace</div><div class="ev">'+esc(r.pace||'—')+'</div></div>'+
       (hasHr ? '<div class="estat"><div class="el">Avg HR</div><div class="ev hr"><span class="h" aria-hidden="true">♥</span>'+esc(String(Math.round(Number(r.hr_avg))))+'<small>bpm</small></div></div>' : '')+
+      (runHasSteps(r) ? '<div class="estat"><div class="el">Steps</div><div class="ev">'+esc(formatSteps(runSteps(r)))+'</div></div>' : '')+
     '</div>'+
     zoneStripHtml(z)+
     '</div>'+
