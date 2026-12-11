@@ -221,6 +221,9 @@ button.impbtn .sp{width:16px;height:16px;border-radius:50%;border:2.5px solid rg
 .brow.todo{background:rgba(255,255,255,.02);border-style:dashed}
 .brow.todo .bm{background:rgba(255,255,255,.07);color:#6b7388;box-shadow:none}
 .brow.todo .bn{color:#aab2c5}
+.bgrp{margin:12px 2px 7px;font-size:15px;font-weight:700;color:#e6e9f2;letter-spacing:-.01em}
+.bgrp span{font-weight:600;color:var(--mut);margin-left:4px}
+.bsec + .bgrp{margin-top:6px}
 .bprog{height:5px;border-radius:99px;background:rgba(255,255,255,.07);margin-top:7px;overflow:hidden}
 .bprog>i{display:block;height:100%;border-radius:99px;background:#7a8296}
 .bempty{color:#737b90;font-size:14px;padding:6px 2px 10px}
@@ -228,6 +231,35 @@ button.impbtn .sp{width:16px;height:16px;border-radius:50%;border:2.5px solid rg
 .erun .ekm{font-size:32px;font-weight:300;letter-spacing:-.03em;font-variant-numeric:tabular-nums;color:var(--cool);line-height:1;text-shadow:0 0 34px color-mix(in srgb,var(--cool) 22%,transparent)}
 .erun .ekm small{font-size:15px;font-weight:600;color:#a5f3fc;margin-left:4px;letter-spacing:0;text-shadow:none}
 .erun .emeta{font-size:14px;color:var(--mut);font-variant-numeric:tabular-nums;margin-top:2px}
+.erun .emeta .edur{font-weight:700;color:#eef2ff}
+/* v45c: fixed column widths so every split row is one even line. */
+.esplits table.spl{table-layout:fixed;width:100%}
+.esplits table.spl th,.esplits table.spl td{padding-left:3px;padding-right:3px;white-space:nowrap;vertical-align:middle}
+.esplits table.spl col.c-km{width:76px}
+.esplits table.spl col.c-time{width:42px}
+.esplits table.spl col.c-hr{width:48px}
+.esplits table.spl col.c-cad{width:32px}
+.esplits table.spl col.c-pace{width:auto}
+.esplits table.spl td.pace .pw{display:inline-flex;align-items:center;justify-content:flex-end;gap:5px}
+.esplits table.spl td.pace{padding-right:3px}
+.esplits table.spl td.pace .pv{display:inline-block;min-width:66px;text-align:right}
+.esplits table.spl td.pace .bs{display:block;flex:none;width:18px;text-align:left}
+.esplits table.spl td.pace .bar{display:block;margin-left:0;flex:none}
+.esplits table.spl th:nth-child(3){padding-right:26px}
+.esplits table.spl td.hr .d{margin-right:4px}
+.esplits table.spl td.km small{margin-left:3px}
+@media (max-width:374px){
+  .esplits table.spl.cadt col.c-km{width:76px}
+  .esplits table.spl.cadt col.c-time{width:38px}
+  .esplits table.spl.cadt col.c-cad{width:32px}
+  .esplits table.spl.cadt th,.esplits table.spl.cadt td{padding-left:2px;padding-right:2px}
+  .esplits table.spl.cadt col.c-hr{width:50px}
+  .esplits table.spl.cadt td.pace{padding-left:0;padding-right:4px}
+  .esplits table.spl.cadt th:nth-child(3){padding-left:0}
+  .esplits table.spl.cadt td.pace .pw{flex-direction:column;align-items:flex-end;gap:3px}
+  .esplits table.spl.cadt td.pace .bs{width:26px}
+  .esplits table.spl.cadt th:nth-child(3){padding-right:3px}
+}
 .erun .estats{display:flex;gap:22px;margin-top:6px;padding-top:10px;border-top:1px solid var(--line)}
 .erun .estat .el{font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;color:#7a8296}
 .erun .estat .ev{font-size:18px;font-weight:650;font-variant-numeric:tabular-nums;color:#eef2ff;margin-top:3px;letter-spacing:-.02em}
@@ -279,6 +311,7 @@ button.impbtn .sp{width:16px;height:16px;border-radius:50%;border:2.5px solid rg
 .erun.ekind.estep .estats{gap:6px 11px}
 .erun.ekind.estep .estat .el{letter-spacing:.07em}
 .erun.ekind.estep .estat .ev{font-size:16px}
+.erun.ekind.estep .estats{flex-wrap:wrap}
 .esplits td.hr .d{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px;vertical-align:1px}
 .esplits .esec{margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
 .esplits .esh{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:8px}
@@ -568,13 +601,14 @@ label{display:block;font-size:12.5px;letter-spacing:.1em;text-transform:uppercas
 <script>
 (function(){
 'use strict';
-var APP_VERSION = 'v44';
+var APP_VERSION = 'v45';
 var LS_URL = 'wt_api_url';
 var LS_KEY = 'wt_api_key';
 var LS_RANGE = 'wt_range';
 var LS_TAB = 'wt_tab';
 var LS_BSEEN = 'wt_badges_seen';
 var LS_BTOAST = 'wt_badges_toast';
+var LS_B45 = 'wt_badges_v45';   // v45: set once the badges already earned at the v45 upgrade have been marked seen/toasted
 var GOAL = 85;
 var VISC_LOW = 1, VISC_HIGH = 9;
 // Built-in healthy ranges (adult man, 40s–50s, normal build). Used in preference to the Sheet's text.
@@ -1254,8 +1288,19 @@ function fitGoalHeads(box){
 }
 /* ---------- Badges (computed from history, client-side) ---------- */
 var STREAK_STEPS = [3, 7, 14, 30];
-var COUNT_STEPS  = [1, 5, 10, 25, 50, 100];
+var COUNT_STEPS  = [1, 5, 10, 25];   // v45: 50 and 100 dropped
 var HEALTHY_NAMES = { bmi:'BMI', body_fat_pct:'Body fat', body_water_pct:'Body water', subcutaneous_fat_pct:'Subcutaneous fat', visceral_fat:'Visceral fat' };
+var BADGE_HEALTH_SKIP = { body_water_pct: 1 };   // v45: body water has been in range since the start, so it can never be earned
+// v45: exercise, fitness and body badges
+var WALK_MIN_S = 300;                 // the 5 min walk minimum
+var EASY_RUN_HR = 145;                // easy run: average HR 145 or under
+var COMPLETE_WEEK_RUNS = 3;           // complete run week: 3 or more runs, Monday to Sunday
+var WALK_DAYS_WEEK = 5;               // walking days in a Monday to Sunday week
+var WALK_TOTAL_KM = 50;
+var RACE_DATE = '2027-01-17';         // 4K race
+var RACE_KM = 4;
+var LEAN_KEPT_FRAC = 0.98;
+var UP_NEXT_MAX = 4;
 function clamp01(x){ return Math.max(0, Math.min(1, x)); }
 function plural(n, w){ return n+' '+w+(n===1?'':'s'); }
 function computeBadges(data){
@@ -1266,23 +1311,25 @@ function computeBadges(data){
   var goal = data.goal_kg!=null ? data.goal_kg : GOAL;
   var start = ks[0].kg, latest = ks[ks.length-1].kg, today = perthToday();
   var seq = 0;
-  function add(b){ b.seq = seq++; earned.push(b); }
+  function add(b){ b.seq = seq++; b.earned = true; earned.push(b); }
+  function km1(x){ return (Math.round(x*10)/10).toFixed(1); }
 
-  // 1) every 1 kg down from the first weigh-in, counted on the 7-day average
+  // 1) every 1 kg down from the first weigh-in, counted on the 7-day average.
+  //    v45: stops at the last whole kg before the goal (11 kg for 96 -> 85); only 5 kg is drawn big.
   var avgs = ks.map(function(p){ return { date:p.date, avg:avg7(hist, p.date, 'kg') }; }).filter(function(p){ return p.avg!=null; });
   var latestAvg = avgs.length ? avgs[avgs.length-1].avg : latest;
-  var maxN = Math.max(1, Math.floor(start - goal + 1e-9));
+  var maxN = Math.max(1, Math.floor(start - goal + 1e-9));   // v45: last whole kg down that is not past the goal (11 for 96 -> 85)
   var nextKg = null;
   for (var n=1; n<=maxN; n++){
     var target = start - n, hit = null;
     for (var i=0;i<avgs.length;i++){ if (avgs[i].avg <= target + 1e-9){ hit = avgs[i]; break; } }
-    if (hit) add({ id:'kg'+n, cat:'kg', big:n%5===0, glyph:'−'+n, gl2:'kg', title:n+' kg down', sub:'7-day average reached '+hit.avg.toFixed(2)+' kg', date:hit.date });
+    if (hit) add({ id:'kg'+n, cat:'kg', grp:'weight', big:n===5, glyph:'−'+n, gl2:'kg', title:n+' kg down', sub:'7-day average reached '+hit.avg.toFixed(2)+' kg', date:hit.date });
     else if (!nextKg) nextKg = { n:n, target:target };
   }
   if (nextKg){
     var togo = Math.max(0, latestAvg - nextKg.target);
     if (togo<0.1 && togo>0) togo = 0.1;
-    next.push({ id:'kg'+nextKg.n, cat:'kg', glyph:'−'+nextKg.n, gl2:'kg', title:nextKg.n+' kg down', sub:togo.toFixed(1)+' kg to go', frac:clamp01((start-latestAvg)-(nextKg.n-1)) });
+    next.push({ id:'kg'+nextKg.n, cat:'kg', grp:'weight', glyph:'−'+nextKg.n, gl2:'kg', title:nextKg.n+' kg down', sub:togo.toFixed(1)+' kg to go', frac:clamp01((start-latestAvg)-(nextKg.n-1)) });
   }
 
   // 2) weigh-in streaks (consecutive days) and 3) weigh-in counts
@@ -1297,21 +1344,22 @@ function computeBadges(data){
   var cur = daysBetween(dates[dates.length-1], today) <= 1 ? run : 0;
   var nextStreak = null;
   STREAK_STEPS.forEach(function(N){
-    if (reached[N]) add({ id:'streak'+N, cat:'streak', glyph:N+'d', gl2:'streak', title:N+'-day streak', sub:'Weighed in '+N+' days running', date:reached[N] });
+    if (reached[N]) add({ id:'streak'+N, cat:'streak', grp:'weight', glyph:N+'d', gl2:'streak', title:N+'-day streak', sub:'Weighed in '+N+' days running', date:reached[N] });
     else if (!nextStreak) nextStreak = N;
   });
-  if (nextStreak) next.push({ id:'streak'+nextStreak, cat:'streak', glyph:nextStreak+'d', gl2:'streak', title:nextStreak+'-day streak',
+  if (nextStreak) next.push({ id:'streak'+nextStreak, cat:'streak', grp:'weight', glyph:nextStreak+'d', gl2:'streak', title:nextStreak+'-day streak',
     sub:plural(nextStreak-cur,'more day')+' to go'+(best>0?' · best '+best:''), frac:clamp01(cur/nextStreak) });
   var nextCount = null;
   COUNT_STEPS.forEach(function(N){
-    if (dates.length>=N) add({ id:'count'+N, cat:'count', glyph:'#'+N, gl2:'', title:N===1?'First weigh-in':N+' weigh-ins', sub:N===1?'Started at '+ks[0].kg.toFixed(2)+' kg':'Logged '+N+' weigh-ins', date:dates[N-1] });
+    if (dates.length>=N) add({ id:'count'+N, cat:'count', grp:'weight', glyph:'#'+N, gl2:'', title:N===1?'First weigh-in':N+' weigh-ins', sub:N===1?'Started at '+ks[0].kg.toFixed(2)+' kg':'Logged '+N+' weigh-ins', date:dates[N-1] });
     else if (!nextCount) nextCount = N;
   });
-  if (nextCount) next.push({ id:'count'+nextCount, cat:'count', glyph:'#'+nextCount, gl2:'', title:nextCount+' weigh-ins', sub:(nextCount-dates.length)+' to go', frac:clamp01(dates.length/nextCount) });
+  if (nextCount) next.push({ id:'count'+nextCount, cat:'count', grp:'weight', glyph:'#'+nextCount, gl2:'', title:nextCount+' weigh-ins', sub:(nextCount-dates.length)+' to go', frac:clamp01(dates.length/nextCount) });
 
   // 4) body measures entering their healthy range (only if an earlier reading was outside it)
   var cand = [];
   Object.keys(HEALTHY).forEach(function(key){
+    if (BADGE_HEALTH_SKIP[key]) return;
     var b = HEALTHY[key];
     var ser = hist.filter(function(p){ return typeof p[key]==='number' && isFinite(p[key]); });
     if (!ser.length) return;
@@ -1321,12 +1369,12 @@ function computeBadges(data){
       if (!inr) sawOut = true; else if (sawOut){ hit = ser[i]; break; }
     }
     var dec = key==='visceral_fat' ? 0 : 1, unit = /_pct$/.test(key) ? '%' : '';
-    if (hit) add({ id:'hr-'+key, cat:'health', glyph:'', gl2:'', title:HEALTHY_NAMES[key]+' in healthy range', sub:'Now '+Number(hit[key]).toFixed(dec)+unit+' (healthy '+b.lo+'–'+b.hi+unit+')', date:hit.date });
+    if (hit) add({ id:'hr-'+key, cat:'health', grp:'body', glyph:'', gl2:'', title:HEALTHY_NAMES[key]+' in healthy range', sub:'Now '+Number(hit[key]).toFixed(dec)+unit+' (healthy '+b.lo+'–'+b.hi+unit+')', date:hit.date });
     else {
       var lv = ser[ser.length-1][key], fv = ser[0][key];
       if (lv > b.hi || lv < b.lo){
         var bound = lv > b.hi ? b.hi : b.lo, gap = Math.abs(lv-bound), d0 = Math.max(1e-9, Math.abs(fv-bound));
-        cand.push({ rel:gap/Math.abs(bound), b:{ id:'hr-'+key, cat:'health', glyph:'', gl2:'', title:HEALTHY_NAMES[key]+' in healthy range',
+        cand.push({ rel:gap/Math.abs(bound), b:{ id:'hr-'+key, cat:'health', grp:'body', glyph:'', gl2:'', title:HEALTHY_NAMES[key]+' in healthy range',
           sub:Number(gap).toFixed(dec)+unit+' to go (to '+bound+unit+')', frac:clamp01(1-gap/d0) } });
       }
     }
@@ -1337,27 +1385,170 @@ function computeBadges(data){
   // 5) goal reached
   var gh = null;
   for (var g=0; g<ks.length; g++){ if (ks[g].kg <= goal + 1e-9){ gh = ks[g]; break; } }
-  if (gh) add({ id:'goal', cat:'goal', big:true, glyph:'', gl2:'', title:'Goal reached', sub:fmtKg(goal,0)+' kg', date:gh.date });
-  else next.push({ id:'goal', cat:'goal', glyph:'', gl2:'', title:'Goal: '+fmtKg(goal,0)+' kg', sub:(latest-goal).toFixed(1)+' kg to go', frac:clamp01((start-latest)/Math.max(0.1,start-goal)) });
+  if (gh) add({ id:'goal', cat:'goal', grp:'weight', big:true, glyph:'', gl2:'', title:'Goal reached', sub:fmtKg(goal,0)+' kg', date:gh.date });
+  else next.push({ id:'goal', cat:'goal', grp:'weight', glyph:'', gl2:'', title:'Goal: '+fmtKg(goal,0)+' kg', sub:(latest-goal).toFixed(1)+' kg to go', frac:clamp01((start-latest)/Math.max(0.1,start-goal)) });
+
+  // 6) v45: walking
+  var walks = ((data && data.walks) || []).filter(function(w){
+    var km = numOrNull(w && w.distance_km), ds = numOrNull(w && w.duration_s);
+    return w && /^\d{4}-\d{2}-\d{2}$/.test(String(w.date||'')) && km!=null && km>0 && (ds==null || ds>=WALK_MIN_S);
+  }).map(function(w){ return { date:String(w.date), km:numOrNull(w.distance_km), key:String(w.start_num || w.start || '') }; })
+    .sort(function(a,b){ return a.date<b.date?-1:a.date>b.date?1:(a.key<b.key?-1:a.key>b.key?1:0); });
+  if (walks.length) add({ id:'walk-first', cat:'walk', grp:'walk', glyph:'1st', gl2:'walk', title:'First walk', sub:km1(walks[0].km)+' km', date:walks[0].date });
+  else next.push({ id:'walk-first', cat:'walk', grp:'walk', glyph:'1st', gl2:'walk', title:'First walk', sub:'Log a walk of 5 min or more', frac:0 });
+  var longestWalk = null;
+  walks.forEach(function(w){ if (!longestWalk || w.km>longestWalk.km) longestWalk = w; });
+  var nextWalkKm = null;
+  [5, 10].forEach(function(K){
+    var h = null;
+    for (var i=0;i<walks.length;i++){ if (walks[i].km >= K - 1e-9){ h = walks[i]; break; } }
+    if (h) add({ id:'walk-'+K+'k', cat:'walk', grp:'walk', glyph:K+'k', gl2:'walk', title:K+' km walk', sub:'One walk of '+km1(h.km)+' km', date:h.date });
+    else if (!nextWalkKm) nextWalkKm = K;
+  });
+  if (nextWalkKm) next.push({ id:'walk-'+nextWalkKm+'k', cat:'walk', grp:'walk', glyph:nextWalkKm+'k', gl2:'walk', title:nextWalkKm+' km walk',
+    sub:longestWalk ? 'Longest walk so far '+km1(longestWalk.km)+' km' : 'One walk of '+nextWalkKm+' km', frac:longestWalk?clamp01(longestWalk.km/nextWalkKm):0 });
+  // 5 walking days in a Monday to Sunday week
+  var wkDays = {}, wdHit = null, bestWd = 0, curWd = 0, thisMon = mondayOnOrBefore(today);
+  walks.forEach(function(w){
+    var m = mondayOnOrBefore(w.date);
+    wkDays[m] = wkDays[m] || {};
+    wkDays[m][w.date] = 1;
+    var c = Object.keys(wkDays[m]).length;
+    if (c>bestWd) bestWd = c;
+    if (m===thisMon) curWd = c;
+    if (!wdHit && c>=WALK_DAYS_WEEK) wdHit = w.date;
+  });
+  if (wdHit) add({ id:'walk-days5', cat:'walk', grp:'walk', glyph:'5d', gl2:'walk', title:'5 walking days in a week', sub:'Walked on 5 days, Monday to Sunday', date:wdHit });
+  else next.push({ id:'walk-days5', cat:'walk', grp:'walk', glyph:'5d', gl2:'walk', title:'5 walking days in a week', sub:plural(WALK_DAYS_WEEK-curWd,'more day')+' this week'+(bestWd?' · best '+bestWd:''), frac:clamp01(curWd/WALK_DAYS_WEEK) });
+  // 50 km walked in total
+  var tot = 0, totHit = null;
+  for (var wi=0; wi<walks.length; wi++){ tot += walks[wi].km; if (!totHit && tot >= WALK_TOTAL_KM - 1e-9) totHit = walks[wi].date; }
+  if (totHit) add({ id:'walk-total50', cat:'walk', grp:'walk', glyph:'50', gl2:'km', title:'50 km walked', sub:'Total walking distance', date:totHit });
+  else next.push({ id:'walk-total50', cat:'walk', grp:'walk', glyph:'50', gl2:'km', title:'50 km walked', sub:km1(tot)+' km so far · '+km1(WALK_TOTAL_KM-tot)+' km to go', frac:clamp01(tot/WALK_TOTAL_KM) });
+
+  // 7) v45: running
+  var runs = ((data && data.runs) || []).map(function(r){
+    return { date: runDateIso(r), km: numOrNull(r && r.distance_km), hr: numOrNull(r && r.hr_avg), key: String((r && r.start_num) || '') };
+  }).filter(function(r){ return r.date && r.km!=null && r.km>0; })
+    .sort(function(a,b){ return a.date<b.date?-1:a.date>b.date?1:(a.key<b.key?-1:a.key>b.key?1:0); });
+  var longestRun = null;
+  runs.forEach(function(r){ if (!longestRun || r.km>longestRun.km) longestRun = r; });
+  var nextRunKm = null;
+  [3, 4, 5].forEach(function(K){
+    var h = null;
+    for (var i=0;i<runs.length;i++){ if (runs[i].km >= K - 1e-9){ h = runs[i]; break; } }
+    if (h) add({ id:'run-'+K+'k', cat:'run', grp:'run', glyph:K+'k', gl2:'run', title:'First '+K+' km run', sub:'Run of '+km1(h.km)+' km', date:h.date });
+    else if (!nextRunKm) nextRunKm = K;
+  });
+  if (nextRunKm) next.push({ id:'run-'+nextRunKm+'k', cat:'run', grp:'run', glyph:nextRunKm+'k', gl2:'run', title:'First '+nextRunKm+' km run',
+    sub:longestRun ? 'Longest run so far '+km1(longestRun.km)+' km' : 'A run of '+nextRunKm+' km', frac:longestRun?clamp01(longestRun.km/nextRunKm):0 });
+  var easy = null;
+  for (var ei=0; ei<runs.length; ei++){ if (runs[ei].hr!=null && runs[ei].hr <= EASY_RUN_HR){ easy = runs[ei]; break; } }
+  if (easy) add({ id:'run-easy', cat:'run', grp:'run', glyph:'♥', gl2:String(Math.round(easy.hr)), title:'Easy run', sub:'Average heart rate '+Math.round(easy.hr)+' ('+EASY_RUN_HR+' or under)', date:easy.date });
+  else next.push({ id:'run-easy', cat:'run', grp:'run', glyph:'♥', gl2:'≤'+EASY_RUN_HR, title:'Easy run', sub:'A run with average heart rate '+EASY_RUN_HR+' or under', frac:0 });
+  // complete run weeks (3+ runs, Monday to Sunday) and two in a row
+  var wkRuns = {}, wkDone = {};
+  runs.forEach(function(r){
+    var m = mondayOnOrBefore(r.date);
+    wkRuns[m] = (wkRuns[m]||0) + 1;
+    if (wkRuns[m]===COMPLETE_WEEK_RUNS) wkDone[m] = r.date;
+  });
+  var doneWeeks = Object.keys(wkDone).sort();
+  if (doneWeeks.length) add({ id:'run-week', cat:'run', grp:'run', glyph:'3', gl2:'runs', title:'Complete run week', sub:COMPLETE_WEEK_RUNS+' runs in a week, Monday to Sunday', date:wkDone[doneWeeks[0]] });
+  else {
+    var tw = wkRuns[thisMon]||0;
+    next.push({ id:'run-week', cat:'run', grp:'run', glyph:'3', gl2:'runs', title:'Complete run week', sub:plural(COMPLETE_WEEK_RUNS-tw,'more run')+' this week', frac:clamp01(tw/COMPLETE_WEEK_RUNS) });
+  }
+  var twoHit = null;
+  for (var wi2=0; wi2<doneWeeks.length && !twoHit; wi2++){
+    var prev = addDaysIso(doneWeeks[wi2], -7);
+    if (wkDone[prev]) twoHit = wkDone[doneWeeks[wi2]] > wkDone[prev] ? wkDone[doneWeeks[wi2]] : wkDone[prev];
+  }
+  if (twoHit) add({ id:'run-week2', cat:'run', grp:'run', big:true, glyph:'2', gl2:'weeks', title:'2 complete run weeks in a row', sub:'Two weeks running with '+COMPLETE_WEEK_RUNS+' or more runs', date:twoHit });
+  else {
+    var lastMon = addDaysIso(thisMon, -7), a1 = wkRuns[thisMon]||0, a0 = wkRuns[lastMon]||0;
+    var prog = wkDone[lastMon] ? 0.5 + 0.5*clamp01(a1/COMPLETE_WEEK_RUNS) : (wkDone[thisMon] ? 0.5 : 0.5*clamp01(Math.max(a0,a1)/COMPLETE_WEEK_RUNS));
+    next.push({ id:'run-week2', cat:'run', grp:'run', glyph:'2', gl2:'weeks', title:'2 complete run weeks in a row',
+      sub:doneWeeks.length ? 'One complete week so far' : 'Complete weeks: '+COMPLETE_WEEK_RUNS+' runs, Monday to Sunday', frac:prog });
+  }
+  // race day: a run of 4 km or more on 17 Jan 2027
+  var race = null;
+  runs.forEach(function(r){ if (!race && r.date===RACE_DATE && r.km >= RACE_KM - 1e-9) race = r; });
+  if (race) add({ id:'run-race', cat:'run', grp:'run', big:true, glyph:RACE_KM+'K', gl2:'race', title:'Race day', sub:'Ran '+km1(race.km)+' km in the '+RACE_KM+'K', date:race.date });
+  else if (today <= RACE_DATE) next.push({ id:'run-race', cat:'run', grp:'run', glyph:RACE_KM+'K', gl2:'race', title:'Race day', sub:RACE_KM+'K on '+fmtDay(RACE_DATE, false), frac:0 });
+
+  // 8) v45: VO2 max, single readings (same as the VO2 card), baseline = first reading on or after 17 Nov 2026
+  var vs = ((data && data.vo2 && data.vo2.samples) || []).filter(function(x){
+    return x && /^\d{4}-\d{2}-\d{2}$/.test(String(x.date||'')) && numOrNull(x.value)!=null && numOrNull(x.value)>0;
+  }).map(function(x){ return { date:String(x.date), time:String(x.time||''), value:numOrNull(x.value) }; })
+    .sort(function(a,b){ return (a.date+' '+a.time)<(b.date+' '+b.time)?-1:1; });
+  var vbase = null;
+  for (var vi=0; vi<vs.length; vi++){ if (vs[vi].date >= STRENGTH_BASELINE_DATE){ vbase = vs[vi]; break; } }
+  if (vbase){
+    var after = vs.filter(function(x){ return (x.date+' '+x.time) >= (vbase.date+' '+vbase.time); });
+    var vlatest = after[after.length-1].value, vbest = vlatest;
+    after.forEach(function(x){ if (x.value>vbest) vbest = x.value; });
+    var vb = Math.round(vbase.value*10)/10;
+    [ { id:'vo2-up1', t:Math.round((vb+1)*10)/10, title:'VO2 max up 1', glyph:'+1' },
+      { id:'vo2-up3', t:Math.round((vb+3)*10)/10, title:'VO2 max up 3', glyph:'+3' },
+      { id:'vo2-40',  t:40, title:'VO2 max 40', glyph:'40' } ].forEach(function(def){
+      var h = null;
+      for (var i=0;i<after.length;i++){ if (after[i].value >= def.t - 1e-9){ h = after[i]; break; } }
+      if (h) add({ id:def.id, cat:'vo2', grp:'fit', glyph:def.glyph, gl2:'VO2', title:def.title, sub:'Reading of '+h.value.toFixed(1)+(def.id==='vo2-40'?'':' (from '+vb.toFixed(1)+' on '+fmtDay(vbase.date,false)+')'), date:h.date });
+      else next.push({ id:def.id, cat:'vo2', grp:'fit', glyph:def.glyph, gl2:'VO2', title:def.title, sub:'Best reading '+vbest.toFixed(1)+' · target '+def.t.toFixed(1), frac:clamp01((vbest-vb)/Math.max(0.1,def.t-vb)) });
+    });
+  }
+
+  // 9) v45: body composition, single readings against the 17 Nov 2026 baseline (same baseline as the Strength card)
+  function fatMass(h){ return h.body_fat_mass_kg!=null ? h.body_fat_mass_kg : (h.body_fat_pct!=null && h.kg!=null ? h.kg*h.body_fat_pct/100 : (h.fat_free_mass_kg!=null && h.kg!=null ? h.kg-h.fat_free_mass_kg : null)); }
+  var comp = hist.filter(function(h){ return String(h.date) >= STRENGTH_BASELINE_DATE && h.fat_free_mass_kg!=null && h.kg!=null; });
+  if (comp.length){
+    var cb = comp[0], f0 = fatMass(cb), l0 = cb.fat_free_mass_kg;
+    if (f0!=null){
+      var fh = null, fbest = f0;
+      comp.forEach(function(h){ var f = fatMass(h); if (f==null) return; if (f<fbest) fbest = f; if (!fh && f <= f0 - 1 + 1e-9) fh = h; });
+      var flatest = fatMass(comp[comp.length-1]);
+      if (fh) add({ id:'body-fat1', cat:'body', grp:'body', glyph:'−1', gl2:'fat', title:'1 kg of fat lost', sub:'Fat mass '+fatMass(fh).toFixed(2)+' kg (from '+f0.toFixed(2)+' kg on '+fmtDay(cb.date,false)+')', date:fh.date });
+      else next.push({ id:'body-fat1', cat:'body', grp:'body', glyph:'−1', gl2:'fat', title:'1 kg of fat lost', sub:(1-(f0-fbest)).toFixed(2)+' kg to go', frac:clamp01(f0-fbest) });
+    }
+    if (l0!=null){
+      var lh = null, twoDown = null;
+      comp.forEach(function(h){
+        if (h.kg <= start - 2 + 1e-9){
+          if (!twoDown) twoDown = h;
+          if (!lh && h.fat_free_mass_kg >= LEAN_KEPT_FRAC*l0 - 1e-9) lh = h;
+        }
+      });
+      var llast = comp[comp.length-1];
+      if (lh) add({ id:'body-lean', cat:'body', grp:'body', glyph:Math.round(lh.fat_free_mass_kg/l0*100)+'%', gl2:'lean', title:'Lean mass kept', sub:'Lean mass '+Math.round(lh.fat_free_mass_kg/l0*100)+'% of '+fmtDay(cb.date,false)+' at 2 kg down', date:lh.date });
+      else next.push({ id:'body-lean', cat:'body', grp:'body', glyph:'98%', gl2:'lean', title:'Lean mass kept',
+        sub: twoDown ? 'Lean mass now '+Math.round(llast.fat_free_mass_kg/l0*100)+'% of '+fmtDay(cb.date,false) : 'Checked once you are 2 kg down · lean now '+Math.round(llast.fat_free_mass_kg/l0*100)+'%',
+        frac: twoDown ? clamp01(llast.fat_free_mass_kg/(LEAN_KEPT_FRAC*l0)) : clamp01((start-latest)/2) });
+    }
+  }
 
   earned.sort(function(a,b){ return a.date<b.date ? 1 : a.date>b.date ? -1 : b.seq-a.seq; });   // newest first
+  // v45: Up next shows the ones closest to being earned, at most 4
+  next.sort(function(a,b){ return (b.frac||0)-(a.frac||0); });
+  next = next.slice(0, UP_NEXT_MAX);
   return { earned:earned, next:next };
 }
-var BADGE_COL = { kg:'#fbbf24', streak:'#fb923c', count:'#22d3ee', health:'#34d399', goal:'#a78bfa' };
+var BADGE_COL = { kg:'#fbbf24', streak:'#fb923c', count:'#22d3ee', health:'#34d399', goal:'#a78bfa', walk:'#34d399', run:'#fb7185', vo2:'#a78bfa', body:'#4f8cff' };
 var BADGE_ICON = {
   health:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
   goal:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="0.8"/></svg>'
 };
+var BADGE_GROUPS = [ ['weight','Weight'], ['walk','Walking'], ['run','Running'], ['fit','Fitness'], ['body','Body'] ];
 function badgeMedal(b){
   var inner = b.glyph ? (b.glyph+(b.gl2?'<small>'+b.gl2+'</small>':'')) : BADGE_ICON[b.cat] || '';
   var wrap = b.glyph ? '<span style="text-align:center">'+inner+'</span>' : inner;
-  return '<div class="bm" style="--bc:'+BADGE_COL[b.cat]+'">'+wrap+'</div>';
+  return '<div class="bm" style="--bc:'+(BADGE_COL[b.cat]||'#fbbf24')+'">'+wrap+'</div>';
 }
 function renderBadges(){
   var box = $('badgesbody'), sub = $('badgesub');
   if (!box || !state.data) return;
   var r = computeBadges(state.data);
-  if (sub) sub.textContent = r.earned.length ? (r.earned.length+' earned · newest first') : 'No badges yet';
+  if (sub) sub.textContent = r.earned.length ? (r.earned.length+' earned') : 'No badges yet';
   var h = '';
   if (r.next.length){
     h += '<div class="bsec">Up next</div>';
@@ -1368,10 +1559,15 @@ function renderBadges(){
   }
   h += '<div class="bsec">Earned</div>';
   if (!r.earned.length) h += '<div class="bempty">Your first badge is close — keep weighing in.</div>';
-  else h += r.earned.map(function(b){
-    return '<div class="brow'+(b.big?' star':'')+'">'+badgeMedal(b)+'<div class="bt"><div class="bn">'+esc(b.title)+'</div><div class="bs">'+esc(b.sub)+'</div></div>'+
-      '<div class="bd">'+esc(fmtDay(b.date, true))+'</div></div>';
-  }).join('');
+  else BADGE_GROUPS.forEach(function(gp){
+    var list = r.earned.filter(function(b){ return (b.grp||'weight')===gp[0]; });
+    if (!list.length) return;
+    h += '<div class="bgrp">'+esc(gp[1])+' <span>'+list.length+'</span></div>';
+    h += list.map(function(b){
+      return '<div class="brow'+(b.big?' star':'')+'">'+badgeMedal(b)+'<div class="bt"><div class="bn">'+esc(b.title)+'</div><div class="bs">'+esc(b.sub)+'</div></div>'+
+        '<div class="bd">'+esc(fmtDay(b.date, true))+'</div></div>';
+    }).join('');
+  });
   box.innerHTML = h;
 }
 var toastTimer = null;
@@ -1392,6 +1588,19 @@ function migrateBadgeIds(){
     var old = readIds(LS_BSEEN);
     if (old) writeIds(LS_BTOAST, old);
   }
+}
+function seedV45Badges(){
+  // v45: badges already earned when v45 arrives (new walking/running/VO2/body badges, and any others) are marked
+  // seen and toasted, so the upgrade doesn't fire a "new badges" toast. Only badges earned after this count as new.
+  try{
+    if (localStorage.getItem(LS_B45)) return;
+    if (!state.data || state.data.example) return;
+    var ids = earnedBadgeIds();
+    var seen = readIds(LS_BSEEN), toasted = readIds(LS_BTOAST);
+    function union(a){ var out = (a||[]).slice(); ids.forEach(function(id){ if (out.indexOf(id)<0) out.push(id); }); return out; }
+    if (seen || toasted){ writeIds(LS_BSEEN, union(seen)); writeIds(LS_BTOAST, union(toasted || seen)); }
+    localStorage.setItem(LS_B45, '1');
+  }catch(e){}
 }
 function earnedBadgeIds(){
   if (!state.data) return [];
@@ -1416,6 +1625,7 @@ function updateBadgeDot(){
 function checkBadgeToast(){
   if (!state.data || state.data.example){ updateBadgeDot(); return; }
   migrateBadgeIds();
+  seedV45Badges();
   var r = computeBadges(state.data);
   var ids = r.earned.map(function(b){ return b.id; });
   if (state.tab==='badges'){
@@ -1665,6 +1875,14 @@ function runSplitHr(r, nRows){
   var out = a.map(function(v){ var n = numOrNull(v); if (n!=null && n>0){ any = true; return Math.round(n); } return null; });
   return any ? out : null;
 }
+/** v45b: per-km cadence aligned with the split rows (same data the old Cad column used), or null. */
+function runSplitCadence(r, nRows){
+  var a = r && r.split_cadence;
+  if (!a || !a.length || a.length !== nRows) return null;
+  var any = false;
+  var out = a.map(function(v){ var n = numOrNull(v); if (n!=null && n>0){ any = true; return Math.round(n); } return null; });
+  return any ? out : null;
+}
 function zoneStripHtml(z){
   if (!z) return '';
   return '<div class="zstrip" aria-hidden="true">'+z.map(function(s,i){
@@ -1768,9 +1986,9 @@ function formTilesHtml(r, runs){
   }
   var p = runPower(r);
   if (p != null) add('Power', String(Math.round(p)), 'W', 'avg', formTrendHtml(formTrend(runs, r, 'running_power_w')));
-  var mx = numOrNull(r.hr_max), mn = numOrNull(r.hr_min);
+  // v45e: Min HR tile removed (Mike, 11 Dec); the HR zones header still shows min.
+  var mx = numOrNull(r.hr_max);
   if (mx != null) add('Max HR', String(Math.round(mx)), 'bpm', '');
-  if (mn != null) add('Min HR', String(Math.round(mn)), 'bpm', 'after 1st min');
   var cad = numOrNull(r.cadence_spm);
   if (cad != null) add('Cadence', String(Math.round(cad)), 'spm', 'from steps', formTrendHtml(formTrend(runs, r, 'cadence_spm')));
   var st = numOrNull(r.stride_length_m);
@@ -1781,8 +1999,6 @@ function formTilesHtml(r, runs){
   if (vo != null) add('Vert osc', vo.toFixed(1), 'cm', '', formTrendHtml(formTrend(runs, r, 'vertical_oscillation_cm')));
   var spd = numOrNull(r.running_speed_mps);
   if (spd != null) add('Speed', spd.toFixed(2), 'm/s', '', formTrendHtml(formTrend(runs, r, 'running_speed_mps')));
-  var ak = numOrNull(r.active_kcal);
-  if (ak != null) add('Active', String(Math.round(ak)), 'kcal', '', formTrendHtml(formTrend(runs, r, 'active_kcal')));
   var tk = numOrNull(r.total_kcal);
   if (tk != null) add('Total', String(Math.round(tk)), 'kcal', '', formTrendHtml(formTrend(runs, r, 'total_kcal')));
   // v29: Altitude tile hidden (Flights Climbed undercounts); the sheet column stays.
@@ -1941,7 +2157,7 @@ function runHasForm(r){
   if (!r) return false;
   return numOrNull(r.cadence_spm)!=null || numOrNull(r.stride_length_m)!=null ||
     numOrNull(r.ground_contact_ms)!=null || numOrNull(r.vertical_oscillation_cm)!=null ||
-    numOrNull(r.running_speed_mps)!=null || numOrNull(r.active_kcal)!=null ||
+    numOrNull(r.running_speed_mps)!=null ||
     numOrNull(r.total_kcal)!=null ||
     (r.split_cadence && r.split_cadence.length) || (r.split_stride && r.split_stride.length) ||
     (r.split_vo && r.split_vo.length) || (r.split_gct && r.split_gct.length);
@@ -2048,18 +2264,18 @@ function formKmTableHtml(r){
     for (var i=0;i<rows.length;i++){ var n = conv(arr[i]); if (n!=null) any = true; out.push(n); }
     return any ? out : null;
   }
-  var cad = col(r.split_cadence), st = col(r.split_stride), vo = col(r.split_vo, formVoCm), gc = col(r.split_gct);
-  if (!cad && !st && !vo && !gc) return '';
+  // v45: per-km cadence is gone (it repeated the splits); the table only shows when stride / oscillation / contact are there.
+  var st = col(r.split_stride), vo = col(r.split_vo, formVoCm), gc = col(r.split_gct);
+  if (!st && !vo && !gc) return '';
   function cell(v, digits){
     if (v==null) return '—';
     if (digits==null) return String(Math.round(v));
     return Number(v).toFixed(digits);
   }
-  var head = '<tr><th>Km</th><th>Pace</th>'+(cad?'<th>Cad</th>':'')+(st?'<th>Stride</th>':'')+(vo?'<th>VO</th>':'')+(gc?'<th>GCT</th>':'')+'</tr>';
+  var head = '<tr><th>Km</th><th>Pace</th>'+(st?'<th>Stride</th>':'')+(vo?'<th>VO</th>':'')+(gc?'<th>GCT</th>':'')+'</tr>';
   var body = rows.map(function(x,i){
     var kmLbl = x.partial ? x.km.toFixed(2) : String(x.km);
     return '<tr><td>'+esc(kmLbl)+'</td><td>'+esc(fmtSplitTime(x.pace))+'</td>'+
-      (cad?'<td>'+esc(cell(cad[i]))+'</td>':'')+
       (st?'<td>'+esc(cell(st[i], 2))+'</td>':'')+
       (vo?'<td>'+esc(cell(vo[i], 1))+'</td>':'')+
       (gc?'<td>'+esc(cell(gc[i]))+'</td>':'')+'</tr>';
@@ -2236,19 +2452,21 @@ function splitTableHtml(r, bounds, runs){
   if (fast && slow && Math.round(fast.pace) === Math.round(slow.pace)) { fast = slow = null; }
   var maxPace = 0, minPace = Infinity;
   rows.forEach(function(x){ if (x.pace > maxPace) maxPace = x.pace; if (x.pace < minPace) minPace = x.pace; });
+  var scad = runSplitCadence(r, rows.length);
   var body = rows.map(function(x, idx){
     var cls = x === fast ? ' class="fast"' : (x === slow ? ' class="slow"' : '');
     var kmLbl = x.partial ? (x.km.toFixed(2)+'<small>'+esc(x.dist < 1 ? Math.round(x.dist*1000)+' m' : x.dist.toFixed(2)+' km')+'</small>') : String(x.km);
     // Bar: longer = faster, scaled between the slowest and fastest split.
     var spread = maxPace - minPace;
-    var w = spread > 0 ? 8 + Math.round(28 * (maxPace - x.pace) / spread) : 22;
+    var w = spread > 0 ? 5 + Math.round(12 * (maxPace - x.pace) / spread) : 11;
     return '<tr'+cls+'><td class="km">'+kmLbl+'</td><td>'+esc(fmtSplitTime(x.s))+'</td>'+
-      '<td class="pace">'+esc(fmtSplitTime(x.pace))+' /km<span class="bar" style="width:'+w+'px"></span></td>'+
+      '<td class="pace"><span class="pw"><span class="pv">'+esc(fmtSplitTime(x.pace))+' /km</span><span class="bs"><span class="bar" style="width:'+w+'px"></span></span></span></td>'+
       (shr ? '<td class="hr">'+(shr[idx]!=null ? '<span class="d" style="background:'+RUN_ZONE_COLORS[runZoneOf(shr[idx], bounds)]+'"></span>'+shr[idx] : '—')+'</td>' : '')+
+      (scad ? '<td class="cad">'+(scad[idx]!=null ? scad[idx] : '—')+'</td>' : '')+
       '</tr>';
   }).join('');
   var legend = (fast || slow || shr) ? '<div class="elegend">'+(fast?'<span><i class="f"></i>Fastest km</span>':'')+(slow?'<span><i class="s"></i>Slowest km</span>':'')+(shr?'<span>● HR zone</span>':'')+'</div>' : '';
-  return chart+'<table><thead><tr><th>Km</th><th>Time</th><th>Pace</th>'+(shr?'<th>HR</th>':'')+'</tr></thead><tbody>'+body+'</tbody></table>'+legend+extra;
+  return chart+'<table class="spl'+(scad?' cadt':'')+(shr?' hrt':'')+'"><colgroup><col class="c-km"><col class="c-time"><col class="c-pace">'+(shr?'<col class="c-hr">':'')+(scad?'<col class="c-cad">':'')+'</colgroup><thead><tr><th>Km</th><th>Time</th><th>Pace</th>'+(shr?'<th>HR</th>':'')+(scad?'<th>Cad</th>':'')+'</tr></thead><tbody>'+body+'</tbody></table>'+legend+extra;
 }
 /* EXWALK-BEGIN: Exercise-tab walks mixed with runs (v30; tested by dev/test-run-display.js) */
 function exerciseSortKey(item){
@@ -2302,21 +2520,35 @@ function walkHasSteps(w){
   var n = numOrNull(w && w.steps);
   return n != null && n > 0;
 }
+// v45b: duration moves up beside the date and start time, bold and readable.
+function whenDurationHtml(x){
+  var d = x && x.duration ? String(x.duration).trim() : '';
+  return d ? ' · <b class="edur">'+esc(d)+'</b>' : '';
+}
+// v45: active kcal for the summary tile (runs: r.active_kcal; walks: w.active_kcal). Hidden when blank or 0.
+function activeKcalOf(x){
+  var n = numOrNull(x && x.active_kcal);
+  return (n != null && n > 0) ? Math.round(n) : null;
+}
+function kcalStatHtml(x){
+  var k = activeKcalOf(x);
+  return k == null ? '' : '<div class="estat"><div class="el">Active</div><div class="ev">'+esc(formatSteps(k))+'<small>kcal</small></div></div>';
+}
 function formatSteps(n){
   return String(Math.round(Number(n))).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 }
 function walkCardHtml(w){
-  var when = esc(formatRunDate(w)) + (w && w.start ? ' · '+esc(formatRunClock(w.start)) : '');
+  var when = esc(formatRunDate(w)) + (w && w.start ? ' · '+esc(formatRunClock(w.start)) : '') + whenDurationHtml(w);
   var hasHr = walkHasHr(w);
   return '<article class="erun ewalk">'+
     '<div class="elabel">Walk</div>'+
     '<div class="ekm">'+esc(formatRunKm(w && w.distance_km))+'<small>km</small></div>'+
     '<div class="emeta">'+when+'</div>'+
     '<div class="estats">'+
-      '<div class="estat"><div class="el">Duration</div><div class="ev">'+esc((w && w.duration) || '—')+'</div></div>'+
       '<div class="estat"><div class="el">Avg pace</div><div class="ev">'+esc((w && w.pace) || '—')+'</div></div>'+
       (hasHr ? '<div class="estat"><div class="el">Avg HR</div><div class="ev hr"><span class="h" aria-hidden="true">♥</span>'+esc(String(Math.round(Number(w.hr_avg))))+'<small>bpm</small></div></div>' : '')+
       (walkHasSteps(w) ? '<div class="estat"><div class="el">Steps</div><div class="ev">'+esc(formatSteps(w.steps))+'</div></div>' : '')+
+      kcalStatHtml(w)+
     '</div>'+
   '</article>';
 }
@@ -2329,20 +2561,20 @@ function runIsIndoor(r){
 function runCardHtml(r, i, bounds, runs){
   var hasHr = runHasHr(r), z = hasHr ? runZones(r) : null;
   var more = hasHr || runPower(r) != null || runHasForm(r) || numOrNull(r.hr_recovery_1m)!=null;
-  var when = esc(formatRunDate(r)) + (r.start ? ' · '+esc(formatRunClock(r.start)) : '');
+  var when = esc(formatRunDate(r)) + (r.start ? ' · '+esc(formatRunClock(r.start)) : '') + whenDurationHtml(r);
   var key = runKey(r), open = !!openRuns[key];
   var indoor = runIsIndoor(r);
-  return '<article class="erun ekind'+(runHasSteps(r)?' estep':'')+(open?' open':'')+'" data-run="'+esc(key)+'">'+
+  return '<article class="erun ekind'+((runHasSteps(r)||activeKcalOf(r)!=null)?' estep':'')+(open?' open':'')+'" data-run="'+esc(key)+'">'+
     '<div class="elabel ekindlbl">'+(indoor ? 'Indoor run' : 'Run')+'</div>'+
     '<div class="ehead" role="button" tabindex="0" aria-expanded="'+(open?'true':'false')+'" aria-controls="esp-'+i+'">'+
     '<div class="echev">'+(more?'Details':'Splits')+'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></div>'+
     '<div class="ekm">'+esc(formatRunKm(r.distance_km))+'<small>km</small></div>'+
     '<div class="emeta">'+when+'</div>'+
     '<div class="estats">'+
-      '<div class="estat"><div class="el">Duration</div><div class="ev">'+esc(r.duration||'—')+'</div></div>'+
       '<div class="estat"><div class="el">Avg pace</div><div class="ev">'+esc(r.pace||'—')+'</div></div>'+
       (hasHr ? '<div class="estat"><div class="el">Avg HR</div><div class="ev hr"><span class="h" aria-hidden="true">♥</span>'+esc(String(Math.round(Number(r.hr_avg))))+'<small>bpm</small></div></div>' : '')+
       (runHasSteps(r) ? '<div class="estat"><div class="el">Steps</div><div class="ev">'+esc(formatSteps(runSteps(r)))+'</div></div>' : '')+
+      kcalStatHtml(r)+
     '</div>'+
     zoneStripHtml(z)+
     '</div>'+
