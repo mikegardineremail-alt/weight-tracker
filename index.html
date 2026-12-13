@@ -127,6 +127,17 @@ h1{font-size:26px;font-weight:700;letter-spacing:-.02em;color:var(--txt);line-he
 .pb .pv{font-size:17px;font-weight:650;font-variant-numeric:tabular-nums;margin-top:3px;letter-spacing:-.02em}
 .pb .pv small{font-size:11.5px;color:var(--mut);font-weight:500;margin-left:2px}
 .pb .ps{font-size:11.5px;color:#7a8296;margin-top:2px}
+/* v46: PB markers (Mike, 12 Dec) */
+.pb .psd{display:flex;flex-direction:column;align-items:flex-start;gap:5px;margin-top:2px}
+.pb .psd .ps{margin-top:0}
+.pb .pbm{font-size:13px;font-weight:800;letter-spacing:.04em;color:#fbbf24;line-height:1.2}
+.pb .pbm.new{background:#fbbf24;color:#1a1200;border-radius:6px;padding:1px 6px}
+.pbhist{font-size:13.5px;font-weight:600;color:#d6dbea;line-height:1.45}
+.pbhist b{color:#fbbf24;font-weight:800}
+.pbhists{grid-column:1/-1;display:flex;flex-direction:column;gap:3px;margin-top:-2px}
+.erun .pbtags{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}
+.pbtag{display:inline-block;font-size:13px;font-weight:800;letter-spacing:.03em;color:#fbbf24;border:1.5px solid #fbbf24;border-radius:7px;padding:1px 7px;line-height:1.35}
+.esplits td.km .pbkm{display:inline-block;font-size:13px;font-weight:800;color:#fbbf24;margin-left:5px;letter-spacing:.03em}
 .rchw{position:relative;margin:2px -2px 0;-webkit-user-select:none;user-select:none}
 .rchw svg{display:block;width:100%;height:auto}
 .pch-leg{display:flex;gap:12px;margin-top:6px;font-size:11.5px;color:#7a8296;flex-wrap:wrap;align-items:center}
@@ -601,7 +612,7 @@ label{display:block;font-size:12.5px;letter-spacing:.1em;text-transform:uppercas
 <script>
 (function(){
 'use strict';
-var APP_VERSION = 'v45';
+var APP_VERSION = 'v46';
 var LS_URL = 'wt_api_url';
 var LS_KEY = 'wt_api_key';
 var LS_RANGE = 'wt_range';
@@ -2087,6 +2098,66 @@ function yearRunStats(runs, today){
   out.weekKm = Math.round(out.weekKm * 1000) / 1000;
   return out;
 }
+
+/* v46: personal bests (Mike, 12 Dec). Walks the runs oldest first, from the 17 Nov baseline on, with no yearly reset.
+ * A run sets a PB Longest when it is longer than every earlier run, and a PB Fastest km when its best whole km
+ * is quicker than every earlier run's best whole km (runs under 0.5 km don't count for fastest km, as on the tile).
+ * The first run sets both. Walks: longest walk only. */
+var PB_NEW_DAYS = 7;   // a record set in the last 7 days (Perth) shows as NEW PB
+function pbBestWholeKm(r){
+  var km = numOrNull(r && r.distance_km);
+  if (km == null || km < YTD_MIN_KM) return null;
+  var best = null;
+  splitRows(r.splits).forEach(function(x){ if (!x.partial && (!best || x.pace < best.pace)) best = x; });
+  return best;
+}
+function pbRecords(list, withFast){
+  var out = { longest: [], fastest: [], byKey: {} };
+  var sorted = (list || []).filter(function(x){ return runDateIso(x) >= STRENGTH_BASELINE_DATE; }).slice().sort(function(a, b){
+    var ka = exerciseSortKey(a), kb = exerciseSortKey(b);
+    return ka < kb ? -1 : (ka > kb ? 1 : 0);
+  });
+  var bestKm = null, bestPace = null;
+  sorted.forEach(function(x){
+    var d = runDateIso(x), key = runKey(x), km = numOrNull(x.distance_km);
+    if (km != null && km > 0 && (bestKm == null || km > bestKm)){
+      bestKm = km;
+      out.longest.push({ km: km, date: d, key: key });
+      (out.byKey[key] = out.byKey[key] || {}).longest = true;
+    }
+    if (!withFast) return;
+    var b = pbBestWholeKm(x);
+    if (b && (bestPace == null || b.pace < bestPace)){
+      bestPace = b.pace;
+      out.fastest.push({ pace: b.pace, km: b.km, date: d, key: key });
+      var e = (out.byKey[key] = out.byKey[key] || {});
+      e.fastest = true; e.fastKm = b.km;
+    }
+  });
+  return out;
+}
+function pbShortDate(iso){
+  if (!iso) return '';
+  var p = String(iso).split('-').map(Number);
+  return p[2] + ' ' + ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][p[1]-1];
+}
+function pbIsNew(date, today){
+  if (!date) return false;
+  var n = daysBetween(date, today || perthToday());
+  return n >= 0 && n < PB_NEW_DAYS;
+}
+function pbMarkHtml(date, today){
+  var isNew = pbIsNew(date, today);
+  return '<div class="pbm'+(isNew?' new':'')+'">'+(isNew?'NEW PB':'PB')+'</div>';
+}
+/** Earlier records, newest first: "3.71 km · 1 Dec". Empty when there are none. */
+function pbHistHtml(hist, kind, label){
+  if (!hist || hist.length < 2) return '';
+  var prev = hist.slice(0, -1).reverse().map(function(h){
+    return (kind === 'fast' ? fmtSplitTime(h.pace) : fmtKmSmart(h.km) + ' km') + ' · ' + pbShortDate(h.date);
+  });
+  return '<div class="pbhist"><b>'+(label ? esc(label)+' ' : '')+'PB history</b> '+esc(prev.join(', '))+'</div>';
+}
 /** opts (all optional; none = the runs card): { walk:true } swaps the wording to walks, adds the .walk accent and drops Fastest km. */
 /** Same maths as the runs card, over Walks-tab rows. Walks have no splits, so no fastest km. */
 function yearWalkStats(walks, today){
@@ -2133,12 +2204,22 @@ function yearCardHtml(stats, opts){
     var months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
     return p[2]+' '+months[p[1]-1];
   }
+  // v46: gold PB mark on the record tiles, NEW PB when set in the last 7 days, and the earlier records underneath.
+  var pbToday = perthToday();
+  var pbRec = opts.pb || null;
   var longHtml = stats.longest
-    ? '<div class="pb"><div class="pl">Longest</div><div class="pv">'+esc(fmtKmSmart(stats.longest.km))+'<small>km</small></div><div class="ps">'+esc(shortDate(stats.longest.date))+'</div></div>'
+    ? '<div class="pb"><div class="pl">Longest</div><div class="pv">'+esc(fmtKmSmart(stats.longest.km))+'<small>km</small></div><div class="psd"><div class="ps">'+esc(shortDate(stats.longest.date))+'</div>'+(pbRec && pbRec.longest.length ? pbMarkHtml(stats.longest.date, pbToday) : '')+'</div></div>'
     : '';
   var fastHtml = (stats.fastest && !isWalk)
-    ? '<div class="pb"><div class="pl">Fastest km</div><div class="pv">'+esc(fmtSplitTime(stats.fastest.pace))+'</div><div class="ps">km '+esc(String(stats.fastest.km))+' · '+esc(shortDate(stats.fastest.date))+'</div></div>'
+    ? '<div class="pb"><div class="pl">Fastest km</div><div class="pv">'+esc(fmtSplitTime(stats.fastest.pace))+'</div><div class="psd"><div class="ps">km '+esc(String(stats.fastest.km))+' · '+esc(shortDate(stats.fastest.date))+'</div>'+(pbRec && pbRec.fastest.length ? pbMarkHtml(stats.fastest.date, pbToday) : '')+'</div></div>'
     : '';
+  var histHtml = '';
+  if (pbRec){
+    var lh = longHtml ? pbHistHtml(pbRec.longest, 'long', '') : '';
+    var fh = fastHtml ? pbHistHtml(pbRec.fastest, 'fast', '') : '';
+    if (lh && fh){ lh = pbHistHtml(pbRec.longest, 'long', 'Longest'); fh = pbHistHtml(pbRec.fastest, 'fast', 'Fastest km'); }
+    if (lh || fh) histHtml = '<div class="pbhists">'+lh+fh+'</div>';
+  }
   var monLbl = shortDate(stats.weekStart);
   var sunLbl = shortDate(stats.weekEnd);
   return '<div class="ytd'+(isWalk?' walk':'')+'"><div class="chd"><div><div class="lbl">'+(isWalk?'Walking this year':'Running this year')+'</div><div class="sub">'+esc(String(stats.year))+' · from your '+many+'</div></div></div>'+
@@ -2150,7 +2231,7 @@ function yearCardHtml(stats, opts){
     '<div class="ddist" aria-label="Distance each day this week, km">'+dists+'<span class="du" aria-hidden="true">km</span></div>'+
     '<div class="dlab"><span>'+esc(monLbl)+'</span><span>'+esc(sunLbl)+'</span></div>'+
     '<div class="dotkey"><span><i class="on" aria-hidden="true"></i>'+esc(String(WEEK_DOT_BRIGHT_KM))+' km+</span><span><i class="sm" aria-hidden="true"></i>Under '+esc(String(WEEK_DOT_BRIGHT_KM))+' km</span></div>'+
-    '<div class="pbs">'+longHtml+fastHtml+'</div></div>';
+    '<div class="pbs">'+longHtml+fastHtml+histHtml+'</div></div>';
 }
 
 function runHasForm(r){
@@ -2418,7 +2499,7 @@ function renderYearCard(){
   var box = $('yearcard');
   if (!box) return;
   var runs = (state.data && state.data.runs) || [];
-  var html = yearCardHtml(yearRunStats(runs, perthToday()));
+  var html = yearCardHtml(yearRunStats(runs, perthToday()), { pb: pbRecords(runs, true) });
   box.innerHTML = html;
   box.classList.toggle('hidden', !html);
 }
@@ -2426,13 +2507,13 @@ function renderWalkCard(){
   var box = $('walkcard');
   if (!box) return;
   var walks = (state.data && state.data.walks) || [];
-  var html = yearCardHtml(yearWalkStats(walks, perthToday()), { walk:true });
+  var html = yearCardHtml(yearWalkStats(walks, perthToday()), { walk:true, pb: pbRecords(walks, false) });
   box.innerHTML = html;
   box.classList.toggle('hidden', !html);
 }
 /* RUNXTRA-END */
 
-function splitTableHtml(r, bounds, runs){
+function splitTableHtml(r, bounds, runs, pbFastKm){
   var rows = splitRows(r.splits);
   bounds = bounds || runZoneBounds(null);
   var chart = paceHrChartHtml(r, bounds);
@@ -2459,7 +2540,8 @@ function splitTableHtml(r, bounds, runs){
     // Bar: longer = faster, scaled between the slowest and fastest split.
     var spread = maxPace - minPace;
     var w = spread > 0 ? 5 + Math.round(12 * (maxPace - x.pace) / spread) : 11;
-    return '<tr'+cls+'><td class="km">'+kmLbl+'</td><td>'+esc(fmtSplitTime(x.s))+'</td>'+
+    var pbKm = (pbFastKm != null && !x.partial && x.km === pbFastKm) ? '<span class="pbkm">PB</span>' : '';
+    return '<tr'+cls+'><td class="km">'+kmLbl+pbKm+'</td><td>'+esc(fmtSplitTime(x.s))+'</td>'+
       '<td class="pace"><span class="pw"><span class="pv">'+esc(fmtSplitTime(x.pace))+' /km</span><span class="bs"><span class="bar" style="width:'+w+'px"></span></span></span></td>'+
       (shr ? '<td class="hr">'+(shr[idx]!=null ? '<span class="d" style="background:'+RUN_ZONE_COLORS[runZoneOf(shr[idx], bounds)]+'"></span>'+shr[idx] : '—')+'</td>' : '')+
       (scad ? '<td class="cad">'+(scad[idx]!=null ? scad[idx] : '—')+'</td>' : '')+
@@ -2558,7 +2640,7 @@ function runIsIndoor(r){
   if (!r) return false;
   return runPower(r) == null && numOrNull(r.stride_length_m) == null && numOrNull(r.vertical_oscillation_cm) == null;
 }
-function runCardHtml(r, i, bounds, runs){
+function runCardHtml(r, i, bounds, runs, pb){
   var hasHr = runHasHr(r), z = hasHr ? runZones(r) : null;
   var more = hasHr || runPower(r) != null || runHasForm(r) || numOrNull(r.hr_recovery_1m)!=null;
   var when = esc(formatRunDate(r)) + (r.start ? ' · '+esc(formatRunClock(r.start)) : '') + whenDurationHtml(r);
@@ -2570,6 +2652,7 @@ function runCardHtml(r, i, bounds, runs){
     '<div class="echev">'+(more?'Details':'Splits')+'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></div>'+
     '<div class="ekm">'+esc(formatRunKm(r.distance_km))+'<small>km</small></div>'+
     '<div class="emeta">'+when+'</div>'+
+    pbTagsHtml(pb)+
     '<div class="estats">'+
       '<div class="estat"><div class="el">Avg pace</div><div class="ev">'+esc(r.pace||'—')+'</div></div>'+
       (hasHr ? '<div class="estat"><div class="el">Avg HR</div><div class="ev hr"><span class="h" aria-hidden="true">♥</span>'+esc(String(Math.round(Number(r.hr_avg))))+'<small>bpm</small></div></div>' : '')+
@@ -2578,8 +2661,12 @@ function runCardHtml(r, i, bounds, runs){
     '</div>'+
     zoneStripHtml(z)+
     '</div>'+
-    '<div class="esplits" id="esp-'+i+'">'+splitTableHtml(r, bounds, runs)+'</div>'+
+    '<div class="esplits" id="esp-'+i+'">'+splitTableHtml(r, bounds, runs, pb && pb.fastest ? pb.fastKm : null)+'</div>'+
   '</article>';
+}
+function pbTagsHtml(pb){
+  if (!pb || (!pb.longest && !pb.fastest)) return '';
+  return '<div class="pbtags">'+(pb.longest?'<span class="pbtag">PB Longest</span>':'')+(pb.fastest?'<span class="pbtag">PB Fastest km</span>':'')+'</div>';
 }
 function renderRuns(){
   var box=$('runsbody'), sub=$('runsub');
@@ -2593,8 +2680,9 @@ function renderRuns(){
   }
   var bounds = runZoneBounds(state.data);
   var items = exerciseItems(runs, walks);
+  var pbByKey = pbRecords(runs, true).byKey;   // v46
   box.innerHTML = items.map(function(it, i){
-    return it.kind === 'walk' ? walkCardHtml(it.item) : runCardHtml(it.item, i, bounds, runs);
+    return it.kind === 'walk' ? walkCardHtml(it.item) : runCardHtml(it.item, i, bounds, runs, pbByKey[runKey(it.item)]);
   }).join('');
 }
 /* EXWALK-END */
