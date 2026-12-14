@@ -612,7 +612,7 @@ label{display:block;font-size:12.5px;letter-spacing:.1em;text-transform:uppercas
 <script>
 (function(){
 'use strict';
-var APP_VERSION = 'v46';
+var APP_VERSION = 'v47';
 var LS_URL = 'wt_api_url';
 var LS_KEY = 'wt_api_key';
 var LS_RANGE = 'wt_range';
@@ -633,22 +633,23 @@ var HEALTHY = {
   visceral_fat:         { lo:VISC_LOW, hi:VISC_HIGH, txt:'1–9 (scale 1–59; 10+ is high)' }
 };
 var STALE_DAYS = 2;
-var TZ = 'Australia/Perth';
 var BIRTHDATE = '1979-10-02';
 var state = { data: null, range: localStorage.getItem(LS_RANGE) || '3M', scrub: null, chart: null, measure: 'kg', open: null };
 
 function $(id){ return document.getElementById(id); }
 function pad(n){ return (n<10?'0':'')+n; }
 
+// v47: "today" is the phone's own local date (Mike travels), not a fixed Australia/Perth date.
 function perthToday(){
-  return new Date().toLocaleDateString('en-CA', { timeZone: TZ });
+  var d = new Date();
+  return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 }
 function perthDate(when){
   if (when==null || when==='') return perthToday();
   if (typeof when==='string' && /^\d{4}-\d{2}-\d{2}$/.test(when.trim())) return when.trim();
   var d = when instanceof Date ? when : new Date(when);
   if (isNaN(d.getTime())) return null;
-  return d.toLocaleDateString('en-CA', { timeZone: TZ });
+  return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 }
 function ageOn(isoDate, birthdate){
   birthdate = birthdate || BIRTHDATE;
@@ -2050,7 +2051,7 @@ function fmtKmSmart(km){
   if (n >= 100) return String(Math.round(n));
   return n < 1 ? n.toFixed(3) : n.toFixed(2);
 }
-/** Year-to-date stats as of `today` (yyyy-MM-dd, Perth). Fastest km ignores runs under 0.5 km. */
+/** Year-to-date stats as of `today` (yyyy-MM-dd, phone local date). Fastest km ignores runs under 0.5 km. */
 function yearRunStats(runs, today){
   today = today || perthToday();
   var year = +String(today).slice(0,4);
@@ -2103,7 +2104,7 @@ function yearRunStats(runs, today){
  * A run sets a PB Longest when it is longer than every earlier run, and a PB Fastest km when its best whole km
  * is quicker than every earlier run's best whole km (runs under 0.5 km don't count for fastest km, as on the tile).
  * The first run sets both. Walks: longest walk only. */
-var PB_NEW_DAYS = 7;   // a record set in the last 7 days (Perth) shows as NEW PB
+var PB_NEW_DAYS = 7;   // a record set in the last 7 days (phone local date) shows as NEW PB
 function pbBestWholeKm(r){
   var km = numOrNull(r && r.distance_km);
   if (km == null || km < YTD_MIN_KM) return null;
