@@ -350,6 +350,23 @@ button.impbtn .sp{width:16px;height:16px;border-radius:50%;border:2.5px solid rg
 .exfilter button{flex:1;min-height:42px;font-size:16px;font-weight:700;letter-spacing:.01em;color:var(--mut);border:0;border-radius:99px;padding:8px 10px;background:transparent}
 .exfilter button.sel{color:#a5f3fc;background:rgba(34,211,238,.16);box-shadow:inset 0 0 0 1px rgba(34,211,238,.28)}
 .exfilter button:focus-visible{outline:2px solid color-mix(in srgb,var(--cool) 55%,transparent);outline-offset:1px}
+/* v49: week-by-week history on Summary (Mike, 20 Dec). One shared week bar above the Running and Walking cards;
+   swipe on the bar or on either card's weekly section, or tap the arrows. Weeks stay Monday to Sunday, phone local date. */
+.wknav{display:flex;align-items:center;gap:10px;padding:10px 12px;margin-bottom:10px}
+.wknav .wkb{flex:0 0 auto;width:48px;height:48px;border-radius:50%;border:1px solid var(--line);background:rgba(255,255,255,.05);color:#a5f3fc;font-size:30px;font-weight:700;line-height:1;display:flex;align-items:center;justify-content:center;padding:0 0 4px}
+.wknav .wkb:disabled{opacity:.25;color:var(--mut)}
+.wknav .wkb:focus-visible{outline:2px solid color-mix(in srgb,var(--cool) 55%,transparent);outline-offset:1px}
+.wknav .wkmid{flex:1;min-width:0;text-align:center}
+.wknav .wkt{font-size:17px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--txt);line-height:1.25}
+.wknav .wkd{font-size:16px;font-weight:700;color:#a5f3fc;margin-top:1px;font-variant-numeric:tabular-nums}
+.wknav .wkh{font-size:13.5px;font-weight:600;color:var(--mut);margin-top:3px}
+.wkswipe{touch-action:pan-y}
+.wkblock.wk-l{animation:wkslide-l .22s ease-out}
+.wkblock.wk-r{animation:wkslide-r .22s ease-out}
+@keyframes wkslide-l{from{opacity:.2;transform:translateX(-28px)}to{opacity:1;transform:none}}
+@keyframes wkslide-r{from{opacity:.2;transform:translateX(28px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.wkblock.wk-l,.wkblock.wk-r{animation:none}}
+.weekrow .wl.past{color:#a5f3fc;font-weight:700}
 .eempty{color:#737b90;font-size:15px;line-height:1.45;padding:22px 10px 16px;text-align:center}
 .eempty b{display:block;color:#cfd5e6;font-weight:650;font-size:16.5px;margin-bottom:8px}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(92px + var(--sab));z-index:40;max-width:min(92vw,420px);padding:11px 16px;border-radius:16px;background:rgba(22,27,40,.96);border:1px solid rgba(251,191,36,.45);box-shadow:0 10px 30px -8px rgba(0,0,0,.7),0 0 24px -6px rgba(251,191,36,.35);color:#fff;font-size:14.5px;font-weight:600;text-align:center;animation:toastin .35s ease}
@@ -492,6 +509,7 @@ label{display:block;font-size:12.5px;letter-spacing:.1em;text-transform:uppercas
     <section class="card strg" id="strengthcard"></section>
     <section class="card vo2c hidden" id="vo2card"></section>
 
+    <section class="card wknav wkswipe hidden" id="wknav" aria-label="Week"></section>
     <section class="card hidden" id="yearcard"></section>
     <section class="card hidden" id="walkcard"></section>
 
@@ -622,7 +640,7 @@ label{display:block;font-size:12.5px;letter-spacing:.1em;text-transform:uppercas
 <script>
 (function(){
 'use strict';
-var APP_VERSION = 'v48';
+var APP_VERSION = 'v49';
 var LS_URL = 'wt_api_url';
 var LS_KEY = 'wt_api_key';
 var LS_RANGE = 'wt_range';
@@ -2183,6 +2201,90 @@ function yearWalkStats(walks, today){
 /** v33: a day's "This week" dot is bright ("on") from this many km, dim ("sm") above 0 but below it.
  *  The key under the date labels is built from the same number, so the wording and the dots can't drift apart. */
 var WEEK_DOT_BRIGHT_KM = 0.5;
+/* v49: Summary week history. summaryWeekBack = 0 is this week, 1 last week, and so on, up to the Monday-Sunday
+ * week of the earliest run or walk. One value is shared by the Running and Walking cards. */
+var summaryWeekBack = 0;
+var summaryWeekAnim = 0;   // -1 slid to an older week, +1 slid to a newer week, 0 none
+function summaryEarliestWeekBack(today){
+  today = today || perthToday();
+  var curMon = mondayOnOrBefore(today), min = '';
+  var d = state.data || {};
+  [d.runs || [], d.walks || []].forEach(function(list){
+    list.forEach(function(x){
+      var iso = runDateIso(x);
+      if (iso && iso <= today && (!min || iso < min)) min = iso;
+    });
+  });
+  if (!min) return 0;
+  var m = mondayOnOrBefore(min);
+  return m < curMon ? Math.round(daysBetween(m, curMon) / 7) : 0;
+}
+function summaryWeekBackClamped(){
+  var mx = summaryEarliestWeekBack();
+  if (summaryWeekBack > mx) summaryWeekBack = mx;
+  if (summaryWeekBack < 0) summaryWeekBack = 0;
+  return summaryWeekBack;
+}
+/** Week totals for the Monday-Sunday week BACK weeks before the one holding TODAY. */
+function weekStatsBack(list, today, back){
+  today = today || perthToday();
+  var mon = addDaysIso(mondayOnOrBefore(today), -7 * (back || 0));
+  var out = { weekStart: mon, weekEnd: addDaysIso(mon, 6), weekKm: 0, weekCount: 0, week: [0,0,0,0,0,0,0] };
+  (list || []).forEach(function(r){
+    var d = runDateIso(r);
+    if (!d || d < out.weekStart || d > out.weekEnd || d > today) return;
+    var km = numOrNull(r.distance_km);
+    if (km == null || km < 0) km = 0;
+    out.weekKm += km;
+    out.weekCount++;
+    var idx = daysBetween(out.weekStart, d);
+    if (idx >= 0 && idx < 7) out.week[idx] += km;
+  });
+  out.weekKm = Math.round(out.weekKm * 1000) / 1000;
+  return out;
+}
+function weekRangeText(mon, sun){
+  var M = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  var a = String(mon).split('-').map(Number), b = String(sun).split('-').map(Number);
+  if (a[1] === b[1]) return a[2] + '\u2013' + b[2] + ' ' + M[a[1]-1];
+  return a[2] + ' ' + M[a[1]-1] + ' \u2013 ' + b[2] + ' ' + M[b[1]-1];
+}
+function weekNameText(back){
+  return back === 0 ? 'This week' : (back === 1 ? 'Last week' : back + ' weeks ago');
+}
+function weekNavHtml(){
+  var back = summaryWeekBackClamped(), mx = summaryEarliestWeekBack();
+  var mon = addDaysIso(mondayOnOrBefore(perthToday()), -7 * back);
+  return '<button type="button" class="wkb" data-wk="older" aria-label="Older week"'+(back >= mx ? ' disabled' : '')+'>\u2039</button>'+
+    '<div class="wkmid" aria-live="polite"><div class="wkt">'+esc(weekNameText(back))+'</div>'+
+    '<div class="wkd">'+esc(weekRangeText(mon, addDaysIso(mon, 6)))+'</div>'+
+    '<div class="wkh">Swipe or tap \u2039 \u203a for other weeks</div></div>'+
+    '<button type="button" class="wkb" data-wk="newer" aria-label="Newer week"'+(back <= 0 ? ' disabled' : '')+'>\u203a</button>';
+}
+function renderWeekNav(){
+  var nav = $('wknav');
+  if (!nav) return;
+  var d = state.data || {};
+  var show = !!(((d.runs || []).length) || ((d.walks || []).length));
+  nav.innerHTML = show ? weekNavHtml() : '';
+  nav.classList.toggle('hidden', !show);
+}
+/** step: +1 older week, -1 newer week. Returns true when the week changed. */
+function setSummaryWeek(step){
+  var cur = summaryWeekBackClamped(), mx = summaryEarliestWeekBack();
+  var next = cur + step;
+  if (next < 0) next = 0;
+  if (next > mx) next = mx;
+  if (next === cur) return false;
+  summaryWeekBack = next;
+  summaryWeekAnim = next > cur ? -1 : 1;
+  renderWeekNav();
+  renderYearCard();
+  renderWalkCard();
+  summaryWeekAnim = 0;
+  return true;
+}
+
 function yearCardHtml(stats, opts){
   opts = opts || {};
   var isWalk = !!opts.walk;
@@ -2233,15 +2335,31 @@ function yearCardHtml(stats, opts){
   }
   var monLbl = shortDate(stats.weekStart);
   var sunLbl = shortDate(stats.weekEnd);
+  // v49: the weekly section can show an earlier week; the year total, months and PB tiles stay as they are.
+  var wkBack = opts.weekBack || 0;
+  if (wkBack && opts.weekStats){
+    stats = { week: opts.weekStats.week, weekKm: opts.weekStats.weekKm, weekCount: opts.weekStats.weekCount,
+      weekStart: opts.weekStats.weekStart, weekEnd: opts.weekStats.weekEnd,
+      longest: stats.longest, fastest: stats.fastest, km: stats.km, count: stats.count, months: stats.months, year: stats.year };
+    monLbl = shortDate(stats.weekStart);
+    sunLbl = shortDate(stats.weekEnd);
+    dots = ''; dists = '';
+    for (i=0;i<7;i++){
+      var w2 = stats.week[i] || 0;
+      dots += '<i class="'+(w2>0 ? (w2 < WEEK_DOT_BRIGHT_KM ? 'sm' : 'on') : '')+'"></i>';
+      dists += w2 > 0 ? '<span>'+esc(w2.toFixed(1))+'</span>' : '<span class="none">–</span>';
+    }
+  }
+  var wkAnim = opts.weekAnim ? (opts.weekAnim < 0 ? ' wk-l' : ' wk-r') : '';
   return '<div class="ytd'+(isWalk?' walk':'')+'"><div class="chd"><div><div class="lbl">'+(isWalk?'Walking this year':'Running this year')+'</div><div class="sub">'+esc(String(stats.year))+' · from your '+many+'</div></div></div>'+
     '<div class="hero"><div class="big sm">'+esc(fmtKmSmart(stats.km))+'<sup>km</sup></div>'+
     '<div class="side"><div class="runs">'+stats.count+'<small>'+(stats.count===1?one:many)+'</small></div></div></div>'+
     '<div class="months" aria-hidden="true">'+bars+'</div>'+
-    '<div class="weekrow"><div class="wl">This week</div><div class="wv">'+esc(fmtKmSmart(stats.weekKm))+' km<small>'+stats.weekCount+' '+(stats.weekCount===1?one:many)+'</small></div></div>'+
+    '<div class="wkblock wkswipe'+wkAnim+'"><div class="weekrow"><div class="wl'+(wkBack?' past':'')+'">'+esc(weekNameText(wkBack))+'</div><div class="wv">'+esc(fmtKmSmart(stats.weekKm))+' km<small>'+stats.weekCount+' '+(stats.weekCount===1?one:many)+'</small></div></div>'+
     '<div class="dots" aria-hidden="true">'+dots+'</div>'+
     '<div class="ddist" aria-label="Distance each day this week, km">'+dists+'<span class="du" aria-hidden="true">km</span></div>'+
     '<div class="dlab"><span>'+esc(monLbl)+'</span><span>'+esc(sunLbl)+'</span></div>'+
-    '<div class="dotkey"><span><i class="on" aria-hidden="true"></i>'+esc(String(WEEK_DOT_BRIGHT_KM))+' km+</span><span><i class="sm" aria-hidden="true"></i>Under '+esc(String(WEEK_DOT_BRIGHT_KM))+' km</span></div>'+
+    '<div class="dotkey"><span><i class="on" aria-hidden="true"></i>'+esc(String(WEEK_DOT_BRIGHT_KM))+' km+</span><span><i class="sm" aria-hidden="true"></i>Under '+esc(String(WEEK_DOT_BRIGHT_KM))+' km</span></div></div>'+
     '<div class="pbs">'+longHtml+fastHtml+histHtml+'</div></div>';
 }
 
@@ -2510,7 +2628,10 @@ function renderYearCard(){
   var box = $('yearcard');
   if (!box) return;
   var runs = (state.data && state.data.runs) || [];
-  var html = yearCardHtml(yearRunStats(runs, perthToday()), { pb: pbRecords(runs, true) });
+  renderWeekNav();
+  var wkBack = summaryWeekBackClamped();
+  var html = yearCardHtml(yearRunStats(runs, perthToday()), { pb: pbRecords(runs, true), weekBack: wkBack, weekAnim: summaryWeekAnim,
+    weekStats: wkBack ? weekStatsBack(runs, perthToday(), wkBack) : null });
   box.innerHTML = html;
   box.classList.toggle('hidden', !html);
 }
@@ -2518,7 +2639,9 @@ function renderWalkCard(){
   var box = $('walkcard');
   if (!box) return;
   var walks = (state.data && state.data.walks) || [];
-  var html = yearCardHtml(yearWalkStats(walks, perthToday()), { walk:true, pb: pbRecords(walks, false) });
+  var wkBack = summaryWeekBackClamped();
+  var html = yearCardHtml(yearWalkStats(walks, perthToday()), { walk:true, pb: pbRecords(walks, false), weekBack: wkBack, weekAnim: summaryWeekAnim,
+    weekStats: wkBack ? weekStatsBack(walks, perthToday(), wkBack) : null });
   box.innerHTML = html;
   box.classList.toggle('hidden', !html);
 }
@@ -2798,6 +2921,7 @@ function isSwipeIgnoreTarget(el){
     var typ = ((el.getAttribute && el.getAttribute('type')) || el.type || '').toLowerCase();
     if (typ==='range') return true;
     if (el.classList && (el.classList.contains('chw') || el.classList.contains('gchw') || el.classList.contains('rchw'))) return true;
+    if (el.classList && el.classList.contains('wkswipe')) return true;   // v49: week swipe on Summary
     if (el.id==='chw') return true;
     if (isHScrollable(el)) return true;
     el = el.parentElement || el.parentNode;
@@ -3361,6 +3485,36 @@ async function runPullRefresh(){
   }
   root.addEventListener('touchend', end, {passive:true});
   root.addEventListener('touchcancel', function(){ st=null; clearPullIfIdle(); }, {passive:true});
+})();
+// v49: swipe on the week bar or a card's weekly section changes the Summary week. Decided on touchend from the
+// start and end points, so vertical scrolling is never blocked. Swipe right = older week, swipe left = newer week.
+(function bindWeekSwipe(){
+  var panel = $('tab-summary');
+  if (!panel) return;
+  var ws = null;
+  var MIN_DX = 45, RATIO = 1.3;
+  function zone(el){ return el && el.closest ? el.closest('.wkswipe') : null; }
+  panel.addEventListener('touchstart', function(e){
+    if (!e.touches || e.touches.length !== 1 || !zone(e.target)){ ws = null; return; }
+    var t = e.touches[0];
+    ws = { x: t.clientX, y: t.clientY };
+  }, {passive:true});
+  panel.addEventListener('touchend', function(e){
+    if (!ws) return;
+    var s0 = ws; ws = null;
+    var t = e.changedTouches && e.changedTouches[0];
+    if (!t) return;
+    var dx = t.clientX - s0.x, dy = t.clientY - s0.y;
+    if (Math.abs(dx) < MIN_DX || Math.abs(dx) <= RATIO * Math.abs(dy)) return;
+    setSummaryWeek(dx > 0 ? 1 : -1);
+  }, {passive:true});
+  panel.addEventListener('touchcancel', function(){ ws = null; }, {passive:true});
+  var nav = $('wknav');
+  if (nav) nav.addEventListener('click', function(e){
+    var b = e.target.closest && e.target.closest('button[data-wk]');
+    if (!b || b.disabled) return;
+    setSummaryWeek(b.getAttribute('data-wk') === 'older' ? 1 : -1);
+  });
 })();
 bindScrub();
 bindInlineScrub();
