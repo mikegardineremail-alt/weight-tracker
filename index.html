@@ -366,6 +366,19 @@ button.impbtn .sp{width:16px;height:16px;border-radius:50%;border:2.5px solid rg
 .ytd.steps .avgsub{font-size:13.5px;font-weight:500;color:var(--mut);margin-top:2px;white-space:nowrap}
 .ytd.steps .weekrow .wv,.ytd.steps .weekrow .wv small{white-space:nowrap}
 .ytd.steps .dlab{margin-top:5px;font-size:12px;font-weight:600}
+/* v51: monthly steps total on the Steps card (Mike, 22 Dec). A bold selected-month row above the J-D bars,
+   mirroring the weekly row; month bars with steps can be tapped to see that month. */
+.ytd.steps .monthrow{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.ytd.steps .monthrow .mnl{font-size:15px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#ddd6fe;white-space:nowrap}
+.ytd.steps .monthrow .mnv{font-size:18px;font-weight:750;color:#f1effb;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ytd.steps .monthrow .mnv small{font-size:15px;font-weight:600;color:#c4b5fd;margin-left:1px;white-space:nowrap}
+.ytd.steps .months.mtap{margin-top:10px}
+.ytd.steps .months .m{padding:0;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.ytd.steps .months button.m{cursor:pointer}
+.ytd.steps .months button.m:focus-visible{outline:2px solid color-mix(in srgb,var(--stepc) 70%,transparent);outline-offset:2px;border-radius:4px}
+.ytd.steps .months .bar{transition:background .15s ease,box-shadow .15s ease}
+.ytd.steps .months .bar.sel{background:#c4b5fd;box-shadow:0 0 16px color-mix(in srgb,var(--stepc) 70%,transparent)}
+.ytd.steps .months .m.sel .ml{color:#f5f3ff;font-weight:800;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px;text-decoration-color:#c4b5fd}
 /* v49: week-by-week history on Summary (Mike, 20 Dec). One shared week bar above the Running and Walking cards;
    swipe on the bar or on either card's weekly section, or tap the arrows. Weeks stay Monday to Sunday, phone local date. */
 .wknav{display:flex;align-items:center;gap:10px;padding:10px 12px;margin-bottom:10px}
@@ -657,7 +670,7 @@ label{display:block;font-size:12.5px;letter-spacing:.1em;text-transform:uppercas
 <script>
 (function(){
 'use strict';
-var APP_VERSION = 'v50';
+var APP_VERSION = 'v51';
 var LS_URL = 'wt_api_url';
 var LS_KEY = 'wt_api_key';
 var LS_RANGE = 'wt_range';
@@ -2296,6 +2309,7 @@ function setSummaryWeek(step){
   if (next === cur) return false;
   summaryWeekBack = next;
   summaryWeekAnim = next > cur ? -1 : 1;
+  stepsMonthPick = null;   // v51: a new week goes back to that week's month
   renderWeekNav();
   renderYearCard();
   renderWalkCard();
@@ -2664,11 +2678,12 @@ function yearStepsStats(today){
     if (+d.slice(0, 4) !== year || d > today) return;
     byDay[d] = Math.max(byDay[d] || 0, Math.round(numOrNull(x.steps)));
   });
-  var out = { year: year, total: 0, days: 0, months: [0,0,0,0,0,0,0,0,0,0,0,0], byDay: byDay, best: null };
+  var out = { year: year, total: 0, days: 0, months: [0,0,0,0,0,0,0,0,0,0,0,0], monthDays: [0,0,0,0,0,0,0,0,0,0,0,0], byDay: byDay, best: null };
   Object.keys(byDay).forEach(function(d){
     var v = byDay[d];
     out.total += v; out.days++;
     out.months[+d.slice(5, 7) - 1] += v;
+    out.monthDays[+d.slice(5, 7) - 1]++;
     if (!out.best || v > out.best.steps) out.best = { date: d, steps: v };
   });
   out.avg = out.days ? Math.round(out.total / out.days) : 0;
@@ -2692,13 +2707,21 @@ function stepsCardHtml(stats, wkBack, weekAnim){
   var today = perthToday();
   var i, mx = 0;
   for (i = 0; i < 12; i++) if (stats.months[i] > mx) mx = stats.months[i];
+  var sel = stepsSelectedMonth(stats, today, wkBack || 0);
   var bars = '';
   for (i = 0; i < 12; i++){
-    var v = stats.months[i], on = v > 0;
+    var v = stats.months[i], on = v > 0, isSel = i === sel;
     var h = mx > 0 && on ? Math.max(6, Math.round(44 * v / mx)) : 3;
     var cls = !on ? '' : (v < mx * 0.15 ? ' dim' : ' on');
-    bars += '<div class="m'+(on ? ' on' : '')+'"><div class="bar'+cls+'" style="height:'+h+'px"></div><div class="ml">'+YTD_MONTHS[i]+'</div></div>';
+    if (isSel && on) cls = ' sel';
+    var inner = '<div class="bar'+cls+'" style="height:'+h+'px"></div><div class="ml">'+YTD_MONTHS[i]+'</div>';
+    var mc = 'm'+(on ? ' on' : '')+(isSel ? ' sel' : '');
+    bars += on
+      ? '<button type="button" class="'+mc+'" data-stepmonth="'+i+'" aria-pressed="'+(isSel?'true':'false')+'" aria-label="'+esc(STEPS_MONTH_NAMES[i]+', '+fmtStepsFull(v)+' steps')+'">'+inner+'</button>'
+      : '<div class="'+mc+'">'+inner+'</div>';
   }
+  var selTotal = sel >= 0 ? stats.months[sel] : 0, selDays = sel >= 0 ? (stats.monthDays || [])[sel] || 0 : 0;
+  var selAvg = selDays ? Math.round(selTotal / selDays) : 0;
   var wk = weekStepsBack(stats, today, wkBack || 0);
   var dmx = 0;
   for (i = 0; i < 7; i++) if (wk.week[i] > dmx) dmx = wk.week[i];
@@ -2719,13 +2742,46 @@ function stepsCardHtml(stats, wkBack, weekAnim){
   return '<div class="ytd steps"><div class="chd"><div><div class="lbl">Steps this year</div><div class="sub">'+esc(String(stats.year))+' \u00b7 all-day from Apple Health</div></div></div>'+
     '<div class="hero"><div class="big sm">'+esc(fmtStepsFull(stats.total))+'<sup>steps</sup></div>'+
     '<div class="side"><div class="runs">'+esc(fmtStepsFull(stats.avg))+'</div><div class="avgsub">avg / day</div></div></div>'+
-    '<div class="months" aria-hidden="true">'+bars+'</div>'+
+    '<div class="monthrow"><div class="mnl">'+esc(sel >= 0 ? STEPS_MONTH_NAMES[sel] : '')+'</div>'+
+    '<div class="mnv">'+(selDays ? esc(fmtStepsFull(selTotal))+' <small>steps</small>' : '\u2013')+'</div></div>'+
+    '<div class="months mtap">'+bars+'</div>'+
     '<div class="wkblock wkswipe'+anim+'"><div class="weekrow"><div class="wl'+(wkBack ? ' past' : '')+'">'+esc(weekNameText(wkBack || 0))+'</div>'+
     '<div class="wv">'+esc(fmtStepsFull(wk.total))+' steps'+(wk.days ? '<small>avg '+esc(fmtStepsFull(wk.avg))+'/day</small>' : '')+'</div></div>'+
     '<div class="dbars" aria-hidden="true">'+dbars+'</div>'+
     '<div class="ddist" aria-label="Steps each day this week">'+dists+'</div>'+
     '<div class="dlab"><span>'+esc(shortDate(wk.weekStart))+'</span><span>'+esc(shortDate(wk.weekEnd))+'</span></div></div></div>';
 }
+/* v51: selected month on the Steps card. Default = the month holding most of the viewed week's days (this year);
+   a tie goes to the later month. Tapping a month bar with steps peeks at that month until the week changes. */
+var STEPS_MONTH_NAMES = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+var stepsMonthPick = null;
+function stepsWeekMonth(stats, today, back){
+  var mon = addDaysIso(mondayOnOrBefore(today), -7 * (back || 0));
+  var cnt = [0,0,0,0,0,0,0,0,0,0,0,0], any = false;
+  for (var i = 0; i < 7; i++){
+    var d = addDaysIso(mon, i);
+    if (+d.slice(0, 4) !== stats.year) continue;
+    cnt[+d.slice(5, 7) - 1]++; any = true;
+  }
+  if (!any) return +today.slice(5, 7) - 1;
+  var best = 0;
+  for (var m = 1; m < 12; m++) if (cnt[m] >= cnt[best]) best = m;
+  return best;
+}
+function stepsSelectedMonth(stats, today, back){
+  if (stepsMonthPick != null && stats.months[stepsMonthPick] > 0) return stepsMonthPick;
+  return stepsWeekMonth(stats, today, back);
+}
+(function bindStepsMonthTap(){
+  var box = $('stepscard');
+  if (!box) return;
+  box.addEventListener('click', function(e){
+    var b = e.target.closest && e.target.closest('button[data-stepmonth]');
+    if (!b) return;
+    stepsMonthPick = +b.getAttribute('data-stepmonth');
+    renderStepsCard();
+  });
+})();
 function renderStepsCard(){
   var box = $('stepscard');
   if (!box) return;
