@@ -372,6 +372,9 @@ button.impbtn .sp{width:16px;height:16px;border-radius:50%;border:2.5px solid rg
 .ytd.steps .monthrow .mnl{font-size:15px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#ddd6fe;white-space:nowrap}
 .ytd.steps .monthrow .mnv{font-size:18px;font-weight:750;color:#f1effb;font-variant-numeric:tabular-nums;white-space:nowrap}
 .ytd.steps .monthrow .mnv small{font-size:15px;font-weight:600;color:#c4b5fd;margin-left:1px;white-space:nowrap}
+/* v53: selected month's average steps per day, under that month's total (Mike, 25 Dec). Days counted = days with steps in the month. */
+.ytd.steps .monthrow .mnv{text-align:right}
+.ytd.steps .monthrow .mna{font-size:15px;font-weight:700;color:#c4b5fd;margin-top:2px;white-space:nowrap;font-variant-numeric:tabular-nums}
 .ytd.steps .months.mtap{margin-top:10px}
 .ytd.steps .months .m{padding:0;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 .ytd.steps .months button.m{cursor:pointer}
@@ -670,7 +673,7 @@ label{display:block;font-size:12.5px;letter-spacing:.1em;text-transform:uppercas
 <script>
 (function(){
 'use strict';
-var APP_VERSION = 'v52';
+var APP_VERSION = 'v53';
 var LS_URL = 'wt_api_url';
 var LS_KEY = 'wt_api_key';
 var LS_RANGE = 'wt_range';
@@ -2743,7 +2746,8 @@ function stepsCardHtml(stats, wkBack, weekAnim){
     '<div class="hero"><div class="big sm">'+esc(fmtStepsFull(stats.total))+'<sup>steps</sup></div>'+
     '<div class="side"><div class="runs">'+esc(fmtStepsFull(stats.avg))+'</div><div class="avgsub">avg / day</div></div></div>'+
     '<div class="monthrow"><div class="mnl">'+esc(sel >= 0 ? STEPS_MONTH_NAMES[sel] : '')+'</div>'+
-    '<div class="mnv">'+(selDays ? esc(fmtStepsFull(selTotal))+' <small>steps</small>' : '\u2013')+'</div></div>'+
+    '<div class="mnv">'+(selDays ? '<div class="mnt">'+esc(fmtStepsFull(selTotal))+' <small>steps</small></div>'+
+      (selAvg ? '<div class="mna">avg '+esc(fmtStepsFull(selAvg))+'/day</div>' : '') : '\u2013')+'</div></div>'+
     '<div class="months mtap">'+bars+'</div>'+
     '<div class="wkblock wkswipe'+anim+'"><div class="weekrow"><div class="wl'+(wkBack ? ' past' : '')+'">'+esc(weekNameText(wkBack || 0))+'</div>'+
     '<div class="wv">'+esc(fmtStepsFull(wk.total))+' steps'+(wk.days ? '<small>avg '+esc(fmtStepsFull(wk.avg))+'/day</small>' : '')+'</div></div>'+
