@@ -243,6 +243,12 @@ button.impbtn .sp{width:16px;height:16px;border-radius:50%;border:2.5px solid rg
 .erun .ekm small{font-size:15px;font-weight:600;color:#a5f3fc;margin-left:4px;letter-spacing:0;text-shadow:none}
 .erun .emeta{font-size:14px;color:var(--mut);font-variant-numeric:tabular-nums;margin-top:2px}
 .erun .emeta .edur{font-weight:700;color:#eef2ff}
+/* v54: location tag under the date line, bold and readable. */
+.erun .eloc{display:flex;align-items:center;gap:5px;font-size:14px;font-weight:700;color:#e6e9f2;letter-spacing:-.005em;line-height:1.25;margin-top:-1px}
+.erun .eloc svg{flex:none;width:15px;height:15px;fill:none;stroke:#a5f3fc;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.erun.ewalk .eloc{font-size:14px}
+.erun.ewalk .eloc svg{stroke:#6ee7b7}
+.erun .eloc span{min-width:0;overflow-wrap:anywhere}
 /* v45c: fixed column widths so every split row is one even line. */
 .esplits table.spl{table-layout:fixed;width:100%}
 .esplits table.spl th,.esplits table.spl td{padding-left:3px;padding-right:3px;white-space:nowrap;vertical-align:middle}
@@ -673,7 +679,7 @@ label{display:block;font-size:12.5px;letter-spacing:.1em;text-transform:uppercas
 <script>
 (function(){
 'use strict';
-var APP_VERSION = 'v53';
+var APP_VERSION = 'v54';
 var LS_URL = 'wt_api_url';
 var LS_KEY = 'wt_api_key';
 var LS_RANGE = 'wt_range';
@@ -2915,6 +2921,12 @@ function whenDurationHtml(x){
   var d = x && x.duration ? String(x.duration).trim() : '';
   return d ? ' · <b class="edur">'+esc(d)+'</b>' : '';
 }
+// v54: optional Location tag (Runs AF / Walks M), shown bold on its own line under the date line.
+function locationHtml(x){
+  var l = x && x.location != null ? String(x.location).replace(/\s+/g, ' ').trim() : '';
+  if (!l) return '';
+  return '<div class="eloc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/></svg><span>'+esc(l)+'</span></div>';
+}
 // v45: active kcal for the summary tile (runs: r.active_kcal; walks: w.active_kcal). Hidden when blank or 0.
 function activeKcalOf(x){
   var n = numOrNull(x && x.active_kcal);
@@ -2934,6 +2946,7 @@ function walkCardHtml(w, pb){
     '<div class="elabel">Walk</div>'+
     '<div class="ekm">'+esc(formatRunKm(w && w.distance_km))+'<small>km</small></div>'+
     '<div class="emeta">'+when+'</div>'+
+    locationHtml(w)+
     pbTagsHtml(pb)+
     '<div class="estats">'+
       '<div class="estat"><div class="el">Avg pace</div><div class="ev">'+esc((w && w.pace) || '—')+'</div></div>'+
@@ -2961,6 +2974,7 @@ function runCardHtml(r, i, bounds, runs, pb){
     '<div class="echev">'+(more?'Details':'Splits')+'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></div>'+
     '<div class="ekm">'+esc(formatRunKm(r.distance_km))+'<small>km</small></div>'+
     '<div class="emeta">'+when+'</div>'+
+    locationHtml(r)+
     pbTagsHtml(pb)+
     '<div class="estats">'+
       '<div class="estat"><div class="el">Avg pace</div><div class="ev">'+esc(r.pace||'—')+'</div></div>'+
